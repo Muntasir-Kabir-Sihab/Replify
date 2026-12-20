@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play "lite" version: no self-update and no screen reading (no Accessibility service).
+     WhatsApp messages still arrive from notifications; other messages are added with Paste / Share / the app shortcut. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <application>
+        <service android:name="com.adveriumlab.replify.capture.ScreenService" tools:node="remove" />
+    </application>
+</manifest>

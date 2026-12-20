@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Replify</string>
+    <string name="notification_service_label">Replify: WhatsApp messages</string>
+    <string name="screen_service_label">Replify: open chat and floating icon</string>
+    <string name="tile_label">Replify</string>
+    <string name="accessibility_description">Replify reads the WhatsApp chat you open, only for clients you marked "Capture", and saves those messages to your Replify server. It shows the round Replify button over those chats. If you switch on "Icon in other apps too", it also notes which app is on screen so it can show the button there for pasting a message you copied; the content of other apps is never read. It never types, taps or sends anything. You can switch these off in Replify → Screen icon and capture.</string>
+    <string name="shortcut_paste_short">Paste message</string>
+    <string name="shortcut_paste_long">Paste a copied message</string>
+</resources>

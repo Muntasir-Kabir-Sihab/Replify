@@ -1,0 +1,71 @@
+name: "3 - Build for Google Play (AAB)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: "play = with screen reading (needs Google's Accessibility approval); playlite = without it (easier approval)"
+        type: choice
+        options: [playlite, play]
+        default: playlite
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the signing key is set
+        env:
+          K: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KA: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KP: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$K" ] || [ -z "$SP" ] || [ -z "$KA" ] || [ -z "$KP" ]; then
+            echo "::error::The signing key is not set. Run '1 - Create signing key' once and add the 4 secrets (see BUILD-APK-BN.md)."
+            exit 1
+          fi
+          echo "$K" | base64 -d > "$RUNNER_TEMP/replify.jks"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build the AAB
+        env:
+          SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/replify.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          VERSION_NAME: 0.14.${{ github.run_number }}
+          FLAVOR: ${{ inputs.flavor }}
+          RUN: ${{ github.run_number }}
+        run: |
+          # Play builds use 1000000 + run number, so they are always higher than the website APKs.
+          export VERSION_CODE=$((1000000 + RUN))
+          case "$FLAVOR" in
+            play) gradle bundlePlayRelease --no-daemon --stacktrace ;;
+            *) gradle bundlePlayliteRelease --no-daemon --stacktrace ;;
+          esac
+
+      - name: Name the file
+        env:
+          FLAVOR: ${{ inputs.flavor }}
+          RUN: ${{ github.run_number }}
+        run: cp "app/build/outputs/bundle/${FLAVOR}Release/app-${FLAVOR}-release.aab" "Replify-${FLAVOR}-0.14.${RUN}.aab"
+
+      - name: Upload the AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Replify-${{ inputs.flavor }}-0.14.${{ github.run_number }}
+          path: Replify-*.aab
+          retention-days: 30

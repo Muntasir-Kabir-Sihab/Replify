@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_paste"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile"
+        android:shortcutShortLabel="@string/shortcut_paste_short"
+        android:shortcutLongLabel="@string/shortcut_paste_long">
+        <intent
+            android:action="com.adveriumlab.replify.QUICK_PASTE"
+            android:targetPackage="com.adveriumlab.replify"
+            android:targetClass="com.adveriumlab.replify.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,49 @@
+name: "1 - Create signing key (run only once)"
+
+# Makes the key that signs every Replify APK. Phones accept an update only when
+# it is signed with the same key, so this is run ONE time and the key is kept safe.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Make the key
+        run: |
+          mkdir out
+          PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore out/replify-release.jks -storetype PKCS12 \
+            -alias replify -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Replify, O=Adverium Lab, C=BD"
+          base64 -w0 out/replify-release.jks > out/SIGNING_KEYSTORE_BASE64.txt
+          printf '%s' "$PASS" > out/SIGNING_STORE_PASSWORD.txt
+          printf '%s' "$PASS" > out/SIGNING_KEY_PASSWORD.txt
+          printf '%s' "replify" > out/SIGNING_KEY_ALIAS.txt
+          cat > out/README.txt <<'TXT'
+          Replify signing key. KEEP THIS SAFE AND PRIVATE.
+
+          1. In GitHub: Settings > Secrets and variables > Actions > New repository secret.
+             Make 4 secrets. Name = the file name without .txt, Value = everything inside the file:
+               SIGNING_KEYSTORE_BASE64
+               SIGNING_STORE_PASSWORD
+               SIGNING_KEY_ALIAS
+               SIGNING_KEY_PASSWORD
+          2. Keep this whole folder in a safe place (Google Drive private folder, password manager).
+             If the key is lost, phones cannot update Replify; it must be uninstalled and installed again.
+          3. Do not run "1 - Create signing key" again.
+          TXT
+
+      - name: Download this file now (it is deleted after 1 day)
+        uses: actions/upload-artifact@v4
+        with:
+          name: replify-signing-key-KEEP-SAFE
+          path: out/
+          retention-days: 1
