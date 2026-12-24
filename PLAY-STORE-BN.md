@@ -26,7 +26,7 @@
 
 ## ২. Google Play Developer account
 - https://play.google.com/console থেকে account খুলুন। এককালীন একটা ফি দিতে হয় (sign up-এর সময় দেখাবে)।
-- **Personal account** (১৩ নভেম্বর ২০২৩-এর পরে খোলা হলে): Production-এ যাওয়ার আগে একটা **closed test** চালাতে হবে, অন্তত **১২ জন tester** নিয়ে, টানা **১৪ দিন**। তাই আগে থেকে ১৫–২০ জন Android ব্যবহারকারী জোগাড় রাখুন।
+- **Personal account** (১৩ নভেম্বর ২০২৩-এর পরে খোলা হলে): Production-এ যাওয়ার আগে একটা **closed test** চালাতে হবে, অন্তত **১২ জন tester** নিয়ে, টানা **১৪ দিন**। তাই আগে থেকে ১৫-২০ জন Android ব্যবহারকারী জোগাড় রাখুন।
 - **Organization account:** এই ১৪ দিনের নিয়ম নেই, কিন্তু D-U-N-S নম্বর লাগে।
 
 ---
@@ -47,7 +47,7 @@
 
 **App access** (জরুরি, কারণ অ্যাপে sign in লাগে):
 - Admin-এ একটা **demo user** বানান, যেমন `review@adveriumlab.com`।
-- তাতে ২–৩টা নমুনা ক্লায়েন্ট আর মেসেজ রাখুন, আর একটা AI key দিন যাতে AI reply দেখা যায়।
+- তাতে ২-৩টা নমুনা ক্লায়েন্ট আর মেসেজ রাখুন, আর একটা AI key দিন যাতে AI reply দেখা যায়।
 - তারপর Play Console-এ "All or some functionality is restricted" বেছে ইমেইল, password আর নির্দেশনা লিখুন:
   > Sign in with the server https://replify.adveriumlab.com (already filled in), email … and password …. Open a client and tap "AI reply".
 
@@ -74,7 +74,7 @@ Play Console → App content → **Accessibility API** declaration:
 - "Is your app an accessibility tool?" → **No**। Replify প্রতিবন্ধীদের সাহায্যের অ্যাপ না, তাই সৎভাবে No দিতে হবে।
 - ব্যাখ্যা (ইংরেজিতে পেস্ট করুন):
   > Replify uses the AccessibilityService only to (1) read the WhatsApp chat the user opens, and only for contacts the user marked "Capture", so that messages truncated in notifications are saved in full to the user's own Replify server, and (2) show a floating button with "AI reply" and "Paste a copied message". In other apps it only checks which app is in the foreground to show the button; it never reads their content. It never performs actions, types, taps or sends messages. The user sees a separate in-app disclosure and must tap "Agree" before being taken to the Accessibility settings.
-- **ভিডিও** (৩০–৬০ সেকেন্ড, ফোনের স্ক্রিন রেকর্ড):
+- **ভিডিও** (৩০-৬০ সেকেন্ড, ফোনের স্ক্রিন রেকর্ড):
   1. অ্যাপ খোলা
   2. Screen icon & capture → "Read the open chat + floating icon" চাপা
   3. ব্যাখ্যার পাতাটা পুরোটা দেখানো → **Agree**
@@ -88,7 +88,7 @@ Play Console → App content → **Accessibility API** declaration:
 
 ## ৬. Store listing (ইংরেজি, কপি করে বসান)
 
-**App name:** Replify – AI client replies
+**App name:** Replify - AI client replies
 
 **Short description (৮০ অক্ষরের মধ্যে):**
 > Understand client messages and get 3 AI replies in your voice. You always send.

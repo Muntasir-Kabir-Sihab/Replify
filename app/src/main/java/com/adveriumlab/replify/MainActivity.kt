@@ -68,17 +68,51 @@ class MainActivity : ComponentActivity() {
             if (!id.isNullOrBlank()) return Screen.AiReply(id, null)
         }
         if (intent.action == Intent.ACTION_SEND) {
-            // Shared text (a copied chat) goes to Paste; a shared file (photo, voice, document) goes to Save files.
+            // A WhatsApp "Export chat" file goes to Import chat (its messages are added to the client's chat);
+            // shared text (a copied chat) goes to Paste; any other file (photo, voice, document) goes to Save files.
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)
             val stream = streamOf(intent)
-            if (stream != null) return Screen.ShareFiles(listOf(stream.toString()))
+            if (stream != null) {
+                chatExport(intent, listOf(stream))?.let { return it }
+                return Screen.ShareFiles(listOf(stream.toString()))
+            }
             if (!text.isNullOrBlank()) return Screen.Paste(null, false, text)
         }
         if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
             val list = streamsOf(intent)
+            chatExport(intent, list)?.let { return it }
             if (list.isNotEmpty()) return Screen.ShareFiles(list.take(10).map { it.toString() })
         }
         return null
+    }
+
+    /**
+     * WhatsApp's "Export chat" shares one .txt (or a .zip with the .txt and media), with a subject like
+     * "WhatsApp Chat with Rahim". Returns the Import screen for it, or null when the share is something else.
+     */
+    private fun chatExport(intent: Intent, uris: List<Uri>): Screen? {
+        if (uris.isEmpty()) return null
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+        val names = uris.map { it to displayName(it) }
+        val fromWhatsApp = subject.contains("WhatsApp", ignoreCase = true) ||
+            intent.`package`?.contains("whatsapp") == true ||
+            names.any { (_, n) -> n.contains("WhatsApp", ignoreCase = true) || n.equals("_chat.txt", ignoreCase = true) }
+        val chat = names.firstOrNull { (_, n) -> n.endsWith(".txt", ignoreCase = true) }
+            ?: names.firstOrNull { (_, n) -> n.endsWith(".zip", ignoreCase = true) }
+        if (chat == null) return null
+        // A single .txt shared on its own is almost always a chat export, even from a file manager.
+        if (!fromWhatsApp && !(uris.size == 1 && chat.second.endsWith(".txt", ignoreCase = true))) return null
+        val hint = Regex("(?i)(?:WhatsApp (?:Chat|চ্যাট) (?:with|-)\\s*)(.+?)(?:\\.(?:txt|zip))?$")
+            .find(subject.ifBlank { chat.second })?.groupValues?.get(1)?.trim()
+        return Screen.Paste(null, true, fileUri = chat.first.toString(), nameHint = hint)
+    }
+
+    private fun displayName(uri: Uri): String = try {
+        contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: uri.lastPathSegment.orEmpty()
+    } catch (_: Exception) {
+        uri.lastPathSegment.orEmpty()
     }
 
     @Suppress("DEPRECATION")

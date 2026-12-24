@@ -208,13 +208,34 @@ class Api(private val store: Store) {
 
     suspend fun aiKeys(): List<AiKey> = JSONArray(call("GET", "/api/v1/ai/keys")).mapObjects { AiKey.from(it) }
 
-    suspend fun addAiKey(provider: String, label: String, apiKey: String?, model: String?, baseUrl: String?): AiKey =
+    /** provider "auto" lets the server work out the company from the key. */
+    suspend fun addAiKey(provider: String, label: String?, apiKey: String?, model: String?, baseUrl: String?): AiKey =
         AiKey.from(JSONObject(call("POST", "/api/v1/ai/keys", JSONObject()
             .put("provider", provider)
-            .put("label", label)
+            .put("label", label ?: JSONObject.NULL)
             .put("api_key", apiKey ?: JSONObject.NULL)
             .put("default_model", model ?: JSONObject.NULL)
             .put("base_url", baseUrl ?: JSONObject.NULL))))
+
+    suspend fun detectAiKey(apiKey: String?, baseUrl: String?): DetectedKey =
+        DetectedKey.from(JSONObject(call("POST", "/api/v1/ai/keys/detect", JSONObject()
+            .put("api_key", apiKey ?: JSONObject.NULL)
+            .put("base_url", baseUrl ?: JSONObject.NULL))))
+
+    suspend fun aiProviders(): List<ProviderInfo> = JSONArray(call("GET", "/api/v1/ai/providers")).mapObjects {
+        ProviderInfo(it.optString("id"), it.optString("name"), it.optBoolean("needs_base_url"), it.optBoolean("needs_key", true))
+    }
+
+    suspend fun aiKeyModels(id: String): List<String> {
+        val a = JSONObject(call("GET", "/api/v1/ai/keys/$id/models")).optJSONArray("models") ?: return emptyList()
+        return (0 until a.length()).map { a.getString(it) }
+    }
+
+    suspend fun editAiKey(id: String, changes: JSONObject): AiKey = AiKey.from(JSONObject(call("PATCH", "/api/v1/ai/keys/$id", changes)))
+
+    /** The whole saved key, after the person types their own password. */
+    suspend fun revealAiKey(id: String, password: String): String =
+        JSONObject(call("POST", "/api/v1/ai/keys/$id/reveal", JSONObject().put("password", password))).optString("api_key")
 
     suspend fun testAiKey(id: String): Pair<Boolean, String> {
         val o = JSONObject(call("POST", "/api/v1/ai/keys/$id/test"))
@@ -446,6 +467,12 @@ class Api(private val store: Store) {
     suspend fun deleteApiKey(id: String) {
         call("DELETE", "/api/v1/api-keys/$id")
     }
+
+    suspend fun revealApiKey(id: String, password: String): String =
+        JSONObject(call("POST", "/api/v1/api-keys/$id/reveal", JSONObject().put("password", password))).optString("key")
+
+    suspend fun revealWebhookSecret(id: String, password: String): String =
+        JSONObject(call("POST", "/api/v1/webhooks/$id/reveal", JSONObject().put("password", password))).optString("secret")
 
     suspend fun webhooks(): List<WebhookItem> = JSONArray(call("GET", "/api/v1/webhooks")).mapObjects { WebhookItem.from(it) }
 

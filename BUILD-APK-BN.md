@@ -1,7 +1,7 @@
 # Replify অ্যাপ: GitHub দিয়ে APK বানানো ও ফোনে বসানো
 
-আগে সার্ভার নতুন version-এ আনুন (সার্ভারের zip-এর SETUP-BN.md → "নতুন ধাপ বসানো")।
-অ্যাপের নতুন অংশগুলো (কন্টাক্ট, মেসেজ, Import) সার্ভারের নতুন version ছাড়া চলবে না।
+**এই zip-এ অ্যাপের সব ধাপ (১৪ পর্যন্ত) আর 0.15-এর আপডেট আছে।** আগের অ্যাপ zip-গুলো আর লাগবে না।
+আগে সার্ভার বসান (সার্ভারের zip-এর SETUP-BN.md), তারপর এই গাইড ধরে এগোন।
 
 > **নিরাপত্তা:** signing key, password বা API key কোনো চ্যাটে দেবেন না।
 
@@ -15,7 +15,8 @@
 2. নাম: `replify-android`, **Private** বাছুন → **Create repository**
 3. **uploading an existing file** লিংকে চাপুন (বা **Add file → Upload files**)
 4. zip খুলে `replify-android` ফোল্ডারের **ভেতরের সব কিছু** টেনে ছাড়ুন:
-   `.github`, `app`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `.gitignore`, `BUILD-APK-BN.md`
+   `.github`, `app`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `.gitignore`, `BUILD-APK-BN.md`, `PLAY-STORE-BN.md`
+   (৭০টা ফাইল, তাই একবারেই তোলা যায়। GitHub Desktop দিয়েও তোলা যায়।)
 5. **Commit changes**
 
 **দেখে নিন:** repository-র প্রথম পাতায় `.github` ফোল্ডার আছে কি না।
@@ -57,12 +58,12 @@ repository → **Settings → Secrets and variables → Actions → New reposito
 ## ঘ. APK বানানো
 
 1. **Actions → "2 - Build APK" → Run workflow → Run workflow**
-2. প্রথমবার ৮–১৫ মিনিট লাগে, পরে আরও কম।
-3. সবুজ হলে run খুলুন → **Artifacts** → **Replify-0.5.X** ডাউনলোড করুন → zip খুললে ভেতরে `Replify-0.5.X.apk`
+2. প্রথমবার ৮-১৫ মিনিট লাগে, পরে আরও কম।
+3. সবুজ হলে run খুলুন → **Artifacts** → **Replify-0.15.X** ডাউনলোড করুন → zip খুললে ভেতরে `Replify-0.15.X.apk`
 
 এরপর থেকে GitHub-এ নতুন ফাইল তুললেই APK নিজে বানানো হবে, আর প্রতিবার version নম্বর বাড়বে।
 
-**লাল (ব্যর্থ) হলে:** run খুলুন → লাল চিহ্নের ধাপে চাপুন → শেষের ৩০–৪০ লাইন কপি করে আমাকে দিন। আমি ঠিক করে দেব।
+**লাল (ব্যর্থ) হলে:** run খুলুন → লাল চিহ্নের ধাপে চাপুন → শেষের ৩০-৪০ লাইন কপি করে আমাকে দিন। আমি ঠিক করে দেব।
 (এই কোড এখানে বানিয়ে পরীক্ষা করা যায়নি, তাই প্রথম build-এ ছোট ভুল আসতে পারে।)
 
 ---
@@ -146,7 +147,7 @@ Replify → **☰ → Screen icon & capture**। এই পাতায় প�
 - ক্লায়েন্টের নাম ফোনে যেমন সেভ করা, Replify-তেও হুবহু তেমন রাখুন, অথবা WhatsApp নম্বর দিন।
 - WhatsApp আপডেটের পর স্ক্রিন পড়া বন্ধ হলে ফোন নিজে Admin-এ রিপোর্ট পাঠায়: Admin → **Capture** → "Problems phones reported"।
   তখন নতুন label Admin থেকেই বদলানো যায়, অ্যাপ নতুন করে বানাতে হয় না। কী বদলাতে হবে, আমাকে জানালে বলে দেব।
-- realme কিছুক্ষণ পর বন্ধ করে দিলে ৪–৬ নম্বর ধাপ আবার দেখুন।
+- realme কিছুক্ষণ পর বন্ধ করে দিলে ৪-৬ নম্বর ধাপ আবার দেখুন।
 
 
 ---
@@ -217,7 +218,7 @@ Replify → **☰ → Screen icon & capture**। এই পাতায় প�
 ## ট. অ্যাপের ভেতর থেকে আপডেট (ধাপ ১০)
 
 এই version (`0.10.x`) একবার নিজে হাতে বসাতে হবে। এরপর আর APK নামিয়ে হাতে বসাতে হবে না:
-- Admin-এ নতুন APK upload করলে ফোনে নীল বাক্স আসবে, **"New version … – Tap to update"**।
+- Admin-এ নতুন APK upload করলে ফোনে নীল বাক্স আসবে, **"New version … - Tap to update"**।
 - **Update** চাপুন → প্রথমবার "এই উৎস থেকে install করতে দিন" চালু করুন → ফিরে এসে আবার **Update** → Android-এর **Install** চাপুন।
 - Settings-এ **App version** আর **Check for updates** আছে।
 
@@ -253,7 +254,7 @@ Home screen-এ icon দেখায় না।
 
 - **2 - Build APK** এখন **direct** version বানায়। এটাই ওয়েবসাইট বা Admin থেকে দেওয়ার APK, আগের মতোই নিজে নিজে আপডেট হয়। ফাইলের নাম আগের মতোই থাকে: `Replify-0.12.N.apk`।
 - নতুন **3 - Build for Google Play (AAB)** Play Store-এর জন্য `.aab` ফাইল বানায়।
-- অ্যাপ এখন Android 16 (API 36) লক্ষ্য করে, আর build tool AGP 8.9.1-এ উঠেছে। এই ধাপের প্রথম build লাল হলে শেষের ৩০–৪০ লাইন পাঠান।
+- অ্যাপ এখন Android 16 (API 36) লক্ষ্য করে, আর build tool AGP 8.9.1-এ উঠেছে। এই ধাপের প্রথম build লাল হলে শেষের ৩০-৪০ লাইন পাঠান।
 - notification বা Accessibility অনুমতি চাওয়ার আগে এখন একটা ব্যাখ্যার পাতা আসে, **Agree** চাপলে তবেই সেটিং খোলে।
 - অ্যাপ আইকনে লম্বা চাপ দিলে **"Paste a copied message"** পাওয়া যায়।
 

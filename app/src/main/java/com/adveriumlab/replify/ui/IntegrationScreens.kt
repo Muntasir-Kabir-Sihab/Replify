@@ -133,13 +133,18 @@ fun ApiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
                     else Group {
                         l.forEachIndexed { i, k ->
                             if (i > 0) Line()
-                            RowItem(
-                                k.name,
-                                "${k.prefix}… · " + k.scopes.joinToString(", ") +
-                                    "\nUsed ${k.useCount}× · " + (k.lastUsedAt?.let { "last ${shortTime(it)}" } ?: "never used") +
-                                    " · " + (k.expiresAt?.let { "expires ${fullTime(it).substringBefore(",")}" } ?: "never expires"),
-                                trail = { TextButton(onClick = { deleting = k }) { Text("Delete", color = P.red) } },
-                            )
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.Top) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(k.name, color = P.text, fontSize = 16.sp)
+                                    if (k.canReveal) SecretLine("${k.prefix}••••••••", "key") { pw -> api.revealApiKey(k.id, pw) }
+                                    else Text("${k.prefix}… (made before keys could be shown again)", color = P.sub, fontSize = 13.sp)
+                                    Text(k.scopes.joinToString(", ") +
+                                        "\nUsed ${k.useCount}× · " + (k.lastUsedAt?.let { "last ${shortTime(it)}" } ?: "never used") +
+                                        " · " + (k.expiresAt?.let { "expires ${fullTime(it).substringBefore(",")}" } ?: "never expires"),
+                                        color = P.sub, fontSize = 13.5.sp)
+                                }
+                                TextButton(onClick = { deleting = k }) { Text("Delete", color = P.red) }
+                            }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -191,7 +196,7 @@ fun ApiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
     val key = shown
     if (key != null) {
-        ShowOnce("Your new API key", key, "Copy it now and keep it secret. Replify will never show it again. Anyone with this key can do what you allowed.") { shown = null }
+        ShowOnce("Your new API key", key, "Copy it now and keep it secret. You can see it again later with your password (tap the eye next to the key). Anyone with this key can do what you allowed.") { shown = null }
     }
     val d = deleting
     if (d != null) {
@@ -254,7 +259,7 @@ fun WebhooksScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
                             RowItem(
                                 h.name,
                                 h.url + "\n" + h.events.joinToString(", ") + when {
-                                    !h.active -> " · OFF" + (h.lastError?.let { " — $it" } ?: "")
+                                    !h.active -> " · OFF" + (h.lastError?.let { ": $it" } ?: "")
                                     h.failCount > 0 -> " · failing: ${h.lastError ?: h.lastStatus}"
                                     h.lastSentAt != null -> " · last sent ${shortTime(h.lastSentAt)}"
                                     else -> ""
@@ -311,7 +316,7 @@ fun WebhooksScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
     val sec = secret
     if (sec != null) {
-        ShowOnce("Signing secret", sec, "Your program can use this to check that calls really come from Replify. It is shown only now.") { secret = null }
+        ShowOnce("Signing secret", sec, "Your program can use this to check that calls really come from Replify. You can see it again later in the webhook, with your password.") { secret = null }
     }
     val v = viewing
     if (v != null) {
@@ -324,6 +329,7 @@ fun WebhooksScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(v.url, color = P.sub, fontSize = 13.sp)
+                    SecretLine("Signing secret ••••••••", "signing secret") { pw -> api.revealWebhookSecret(v.id, pw) }
                     Text("Last calls", fontWeight = FontWeight.SemiBold, color = P.text)
                     val d = list
                     if (d == null) Text("Loading…", color = P.sub)

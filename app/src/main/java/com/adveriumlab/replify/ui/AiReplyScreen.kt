@@ -184,7 +184,7 @@ fun AiReplyScreen(api: Api, nav: Nav, contactId: String, messageId: String?) {
                                         }
                                     }
                                 }
-                            }) { Text("I sent this — save it", color = P.blue) }
+                            }) { Text("I sent this, save it", color = P.blue) }
                         }
                     }
                     Text("Replify never sends messages. You always send them yourself.", Modifier.padding(horizontal = 32.dp, vertical = 6.dp),

@@ -222,6 +222,7 @@ data class AiKey(
     val last4: String?,
     val model: String?,
     val baseUrl: String?,
+    val active: Boolean = true,
 ) {
     companion object {
         fun from(o: JSONObject) = AiKey(
@@ -231,17 +232,47 @@ data class AiKey(
             last4 = o.str("key_last4"),
             model = o.str("default_model"),
             baseUrl = o.str("base_url"),
+            active = o.optBoolean("is_active", true),
         )
     }
 }
 
+/** What the server found out about a pasted key: the company, its models and a good default. */
+data class DetectedKey(val provider: String, val name: String, val baseUrl: String, val models: List<String>, val defaultModel: String?) {
+    companion object {
+        fun from(o: JSONObject) = DetectedKey(
+            provider = o.optString("provider"),
+            name = o.optString("name"),
+            baseUrl = o.optString("base_url"),
+            models = o.optJSONArray("models")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+            defaultModel = o.str("default_model"),
+        )
+    }
+}
+
+data class ProviderInfo(val id: String, val name: String, val needsBaseUrl: Boolean, val needsKey: Boolean)
+
+/** Company names for showing a saved key. The full list for "Set it up manually" comes from the server. */
 val PROVIDERS = linkedMapOf(
     "anthropic" to "Anthropic (Claude)",
-    "openai" to "OpenAI",
+    "openai" to "OpenAI (ChatGPT)",
     "gemini" to "Google Gemini",
     "openrouter" to "OpenRouter",
-    "ollama" to "Ollama",
-    "custom" to "Custom",
+    "groq" to "Groq",
+    "xai" to "xAI (Grok)",
+    "deepseek" to "DeepSeek",
+    "mistral" to "Mistral",
+    "perplexity" to "Perplexity",
+    "together" to "Together AI",
+    "fireworks" to "Fireworks",
+    "cerebras" to "Cerebras",
+    "nvidia" to "NVIDIA",
+    "huggingface" to "Hugging Face",
+    "moonshot" to "Moonshot (Kimi)",
+    "qwen" to "Alibaba Qwen",
+    "cohere" to "Cohere",
+    "ollama" to "Ollama (own server)",
+    "custom" to "Other (OpenAI-compatible)",
 )
 
 // ------------------------------------------------------------ analysis (step 6)
@@ -403,12 +434,13 @@ data class ApiKeyItem(
     val lastUsedAt: OffsetDateTime?,
     val useCount: Long,
     val key: String?,
+    val canReveal: Boolean = false,
 ) {
     companion object {
         fun from(o: JSONObject) = ApiKeyItem(
             id = o.getString("id"), name = o.optString("name"), prefix = o.optString("prefix"),
             scopes = o.arr("scopes").strings(), expiresAt = o.time("expires_at"), lastUsedAt = o.time("last_used_at"),
-            useCount = o.optLong("use_count"), key = o.str("key"),
+            useCount = o.optLong("use_count"), key = o.str("key"), canReveal = o.optBoolean("can_reveal"),
         )
     }
 }

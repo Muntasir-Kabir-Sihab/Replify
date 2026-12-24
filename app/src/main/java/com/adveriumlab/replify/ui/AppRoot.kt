@@ -74,7 +74,8 @@ sealed interface Screen {
     data class Client(val id: String) : Screen
     data class ContactEdit(val id: String?) : Screen
     data class AddMessage(val contactId: String?) : Screen
-    data class Paste(val contactId: String?, val importMode: Boolean, val text: String? = null) : Screen
+    data class Paste(val contactId: String?, val importMode: Boolean, val text: String? = null,
+                     val fileUri: String? = null, val nameHint: String? = null) : Screen
     data class AiReply(val contactId: String, val messageId: String?) : Screen
     data object Settings : Screen
     data object AiKeys : Screen
@@ -206,7 +207,7 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
                 is Screen.Client -> ClientScreen(api, nav, s.id)
                 is Screen.ContactEdit -> ContactEditScreen(api, nav, s.id)
                 is Screen.AddMessage -> AddMessageScreen(api, nav, s.contactId)
-                is Screen.Paste -> PasteScreen(api, store, nav, s.contactId, s.importMode, s.text, openMenu)
+                is Screen.Paste -> PasteScreen(api, store, nav, s.contactId, s.importMode, s.text, openMenu, s.fileUri, s.nameHint)
                 is Screen.AiReply -> AiReplyScreen(api, nav, s.contactId, s.messageId)
                 Screen.Settings -> SettingsScreen(api, store, nav, openMenu, onSignedOut)
                 Screen.AiKeys -> AiKeysScreen(api, nav, openMenu)

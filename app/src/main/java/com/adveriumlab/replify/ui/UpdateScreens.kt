@@ -172,7 +172,7 @@ fun UpdateSettingsRows() {
                     note = when {
                         updater.lastError != null -> null
                         r == null -> "You have the newest version."
-                        else -> "Version ${r.version} is ready — see the blue box above."
+                        else -> "Version ${r.version} is ready. See the blue box above."
                     }
                     checking = false
                 }

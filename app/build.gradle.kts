@@ -14,7 +14,7 @@ android {
         targetSdk = 36   // Google Play needs Android 16 (API 36) for new apps and updates
         // GitHub Actions sets these; every build gets a higher number so phones accept the update.
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "0.14.0"
+        versionName = System.getenv("VERSION_NAME") ?: "0.15.0"
         buildConfigField("String", "DEFAULT_SERVER", "\"https://replify.adveriumlab.com\"")
     }
 

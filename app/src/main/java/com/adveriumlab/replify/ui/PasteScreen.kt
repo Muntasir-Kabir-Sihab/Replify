@@ -46,20 +46,21 @@ import com.adveriumlab.replify.data.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.zip.ZipInputStream
 
-private const val MAX_FILE_BYTES = 8 * 1024 * 1024
+private const val MAX_TEXT_BYTES = 12 * 1024 * 1024     // the chat text itself; a .zip with media may be much bigger
+private const val SAVE_BATCH = 2000
 
 /**
  * Paste from copy (WhatsApp, ClickUp, Email or any chat) or import a WhatsApp "Export chat" file.
  * The server splits the text; nothing is saved until you tap Save.
  */
 @Composable
-fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode: Boolean, sharedText: String?, openMenu: () -> Unit) {
+fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode: Boolean, sharedText: String?, openMenu: () -> Unit,
+                fileUri: String? = null, nameHint: String? = null) {
     var contact by remember { mutableStateOf<Contact?>(null) }
     var channel by remember { mutableStateOf("WhatsApp") }
     var text by remember { mutableStateOf(sharedText ?: "") }
@@ -76,6 +77,42 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
 
     LaunchedEffect(contactId) {
         if (contactId != null) try { contact = api.contact(contactId) } catch (e: Exception) { error = e.message }
+    }
+
+    // A WhatsApp export shared straight to Replify: read it at once.
+    LaunchedEffect(fileUri) {
+        if (fileUri == null) return@LaunchedEffect
+        try {
+            val (name, content) = withContext(Dispatchers.IO) { readChatFile(context, Uri.parse(fileUri)) }
+            text = content
+            fileNote = "$name · ${content.lines().size} lines"
+        } catch (e: Exception) {
+            error = e.message ?: "Could not read the exported chat."
+        }
+    }
+
+    suspend fun split(c: Contact) {
+        busy = true
+        error = null
+        done = null
+        try {
+            val offset = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60
+            val r = api.parse(text, c.name, offset)
+            result = r
+            fromMe.clear()
+            r.messages.forEach { fromMe.add(it.sender == "me") }
+            meSender = guessMe(r, c.name, store.userName)
+        } catch (e: Exception) {
+            error = e.message
+        } finally {
+            busy = false
+        }
+    }
+
+    // Shared export: as soon as the client is chosen, split the chat into messages.
+    LaunchedEffect(contact?.id, text.isNotBlank()) {
+        val c = contact
+        if (fileUri != null && c != null && text.isNotBlank() && result == null && !busy) split(c)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -104,7 +141,10 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
                 else "Select messages in WhatsApp, ClickUp, Email or any chat, copy, and paste here.")
             val c = contact
             if (c == null) {
-                ContactPicker(api, nav) { contact = it }
+                if (fileNote != null) InfoBox("Chat file ready: ${fileNote}. Choose the client it belongs to." +
+                    (nameHint?.let { " WhatsApp calls this chat \"$it\"." } ?: ""))
+                if (error != null) ErrorBox(error ?: "")
+                ContactPicker(api, nav, nameHint ?: "") { contact = it }
             } else {
                 Group {
                     RowItem(c.name, c.business, lead = { Avatar(c.name, 34) },
@@ -130,25 +170,7 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
                 if (result == null) {
                     Spacer(Modifier.height(14.dp))
                     PrimaryButton("Split into messages", modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                        enabled = text.isNotBlank(), busy = busy, onClick = {
-                            busy = true
-                            error = null
-                            done = null
-                            scope.launch {
-                                try {
-                                    val offset = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60
-                                    val r = api.parse(text, c.name, offset)
-                                    result = r
-                                    fromMe.clear()
-                                    r.messages.forEach { fromMe.add(it.sender == "me") }
-                                    meSender = guessMe(r, c.name, store.userName)
-                                } catch (e: Exception) {
-                                    error = e.message
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        })
+                        enabled = text.isNotBlank(), busy = busy, onClick = { scope.launch { split(c) } })
                 }
 
                 val r = result
@@ -209,8 +231,15 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
                         }
                         scope.launch {
                             try {
-                                val res = api.addMessages(c.id, list)
-                                done = "Saved ${res.saved} new message(s)." + if (res.skipped > 0) " ${res.skipped} were already saved." else ""
+                                // Long chats are sent in parts so one request never gets too big.
+                                var saved = 0
+                                var skipped = 0
+                                list.chunked(SAVE_BATCH).forEach { part ->
+                                    val res = api.addMessages(c.id, part)
+                                    saved += res.saved
+                                    skipped += res.skipped
+                                }
+                                done = "Saved $saved new message(s) to ${c.name}'s chat." + if (skipped > 0) " $skipped were already saved." else ""
                                 result = null
                                 if (!importMode) text = ""
                             } catch (e: Exception) {
@@ -226,7 +255,7 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
                 if (error != null) ErrorBox(error ?: "")
                 if (done != null) {
                     InfoBox(done ?: "")
-                    SoftButton("Open ${c.name}", { nav.go(Screen.Client(c.id)) }, Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+                    PrimaryButton("Open ${c.name}'s chat", { nav.go(Screen.Client(c.id)) }, Modifier.padding(horizontal = 16.dp).fillMaxWidth())
                 }
             }
         }
@@ -241,24 +270,55 @@ private fun guessMe(r: ParseResult, contactName: String, myName: String?): Strin
     return if (others.size == 1) others.first() else null
 }
 
-/** Reads a WhatsApp export: a .txt file, or the .txt inside a .zip. */
+/**
+ * Reads a WhatsApp export: a .txt file, or the chat .txt inside a .zip (photos and voice in the zip are skipped).
+ * The zip is read as a stream, so an export "with media" works too.
+ */
 private fun readChatFile(context: Context, uri: Uri): Pair<String, String> {
-    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-        val buf = input.readBytes()
-        if (buf.size > MAX_FILE_BYTES) throw IllegalStateException("The file is too large (over 8 MB). Export without media.")
-        buf
+    val resolver = context.contentResolver
+    val name = try {
+        resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    } catch (_: Exception) { null } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "chat.txt"
+    val head = resolver.openInputStream(uri)?.use { input ->
+        val b = ByteArray(4)
+        val n = input.read(b)
+        if (n <= 0) ByteArray(0) else b.copyOf(n)
     } ?: throw IllegalStateException("Could not open the file.")
-    val name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
-    val isZip = bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
-    if (!isZip) return name to bytes.toString(Charsets.UTF_8)
-    ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-        var entry = zip.nextEntry
-        while (entry != null) {
-            if (!entry.isDirectory && entry.name.endsWith(".txt", ignoreCase = true)) {
-                return entry.name to zip.readBytes().toString(Charsets.UTF_8)
+    val isZip = head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
+    if (!isZip) {
+        val bytes = resolver.openInputStream(uri)?.use { readLimited(it) } ?: throw IllegalStateException("Could not open the file.")
+        return name to bytes.toString(Charsets.UTF_8)
+    }
+    resolver.openInputStream(uri)?.use { input ->
+        ZipInputStream(input.buffered()).use { zip ->
+            var best: Pair<String, String>? = null
+            var entry = zip.nextEntry
+            while (entry != null) {
+                val n = entry.name.substringAfterLast('/')
+                if (!entry.isDirectory && n.endsWith(".txt", ignoreCase = true)) {
+                    val found = n to readLimited(zip).toString(Charsets.UTF_8)
+                    // WhatsApp names it "_chat.txt" (iPhone) or "WhatsApp Chat with ….txt" (Android).
+                    if (n.equals("_chat.txt", true) || n.contains("WhatsApp", true)) return found
+                    if (best == null) best = found
+                }
+                entry = zip.nextEntry
             }
-            entry = zip.nextEntry
+            best?.let { return it }
         }
     }
     throw IllegalStateException("No chat text (.txt) found in the zip file.")
+}
+
+private fun readLimited(input: java.io.InputStream): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    while (true) {
+        val n = input.read(buf)
+        if (n < 0) break
+        out.write(buf, 0, n)
+        if (out.size() > MAX_TEXT_BYTES) throw IllegalStateException("The chat text is too large (over 12 MB). Export a shorter chat.")
+    }
+    return out.toByteArray()
 }

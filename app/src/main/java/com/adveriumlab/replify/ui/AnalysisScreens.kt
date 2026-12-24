@@ -148,7 +148,7 @@ fun TasksScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
         when {
             shown == null && error == null -> Loading()
             shown != null && shown.isEmpty() -> Column(Modifier.padding(top = 12.dp)) {
-                InfoBox(if (tab == "open") "Nothing open. Open a client and tap \"Analyze\" — the AI finds promises and requests in the chat." else "No finished tasks yet.")
+                InfoBox(if (tab == "open") "Nothing open. Open a client and tap \"Analyze\". The AI finds promises and requests in the chat." else "No finished tasks yet.")
             }
             shown != null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
                 item {

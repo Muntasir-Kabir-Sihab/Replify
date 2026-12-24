@@ -212,8 +212,8 @@ private fun Bubble(m: Message, onMedia: (String) -> Unit, onClick: () -> Unit) {
 // ------------------------------------------------------------ choose a client (used by Add message and Paste)
 
 @Composable
-fun ContactPicker(api: Api, nav: Nav, onPick: (Contact) -> Unit) {
-    var query by remember { mutableStateOf("") }
+fun ContactPicker(api: Api, nav: Nav, initialQuery: String = "", onPick: (Contact) -> Unit) {
+    var query by remember { mutableStateOf(initialQuery) }
     var items by remember { mutableStateOf<List<Contact>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(query) {

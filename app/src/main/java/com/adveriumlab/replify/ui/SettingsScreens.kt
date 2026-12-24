@@ -17,10 +17,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,11 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adveriumlab.replify.BuildConfig
 import com.adveriumlab.replify.data.AiKey
+import com.adveriumlab.replify.data.DetectedKey
+import com.adveriumlab.replify.data.ProviderInfo
 import com.adveriumlab.replify.data.AiSettings
 import com.adveriumlab.replify.data.Api
 import com.adveriumlab.replify.data.Mood
 import com.adveriumlab.replify.data.PROVIDERS
 import com.adveriumlab.replify.data.Store
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -79,10 +84,10 @@ fun SettingsScreen(api: Api, store: Store, nav: Nav, openMenu: () -> Unit, onSig
 
             SectionTitle("AI")
             Group {
-                RowItem("AI providers & keys", "Your own API key (Claude, OpenAI, Gemini, OpenRouter …)",
+                RowItem("AI providers & keys", "Paste any AI key: Claude, OpenAI, Gemini, Groq, DeepSeek and more",
                     lead = { Tile(Icons.Filled.Lock, Color(0xFF6B3FB8)) }, onClick = { nav.root(Screen.AiKeys) })
                 Line()
-                RowItem("Use admin's AI key", "Coming soon — use your own API key for now", titleColor = P.sub,
+                RowItem("Use admin's AI key", "Coming soon. For now, use your own API key.", titleColor = P.sub,
                     trail = { Switch(checked = false, onCheckedChange = null, enabled = false) })
             }
             val s = settings
@@ -158,13 +163,9 @@ private fun Choices(options: List<String>, selected: String, onPick: (String) ->
 fun AiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     var keys by remember { mutableStateOf<List<AiKey>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    var provider by remember { mutableStateOf("anthropic") }
-    var label by remember { mutableStateOf("") }
-    var apiKey by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf("") }
-    var baseUrl by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var modelsFor by remember { mutableStateOf<Pair<AiKey, List<String>>?>(null) }
+    var deleting by remember { mutableStateOf<AiKey?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(reload) {
@@ -174,7 +175,7 @@ fun AiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopBar(Icons.Filled.Menu, "Open menu", openMenu)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            BigTitle("AI keys", "Your key is stored encrypted on the server. Only the last 4 characters are shown.")
+            BigTitle("AI keys", "Paste a key and Replify finds the company and its models. Keys are stored encrypted.")
             message?.let { (ok, text) -> if (ok) InfoBox(text) else ErrorBox(text) }
             val list = keys
             if (list == null) Loading()
@@ -183,51 +184,147 @@ fun AiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
                 Group {
                     list.forEachIndexed { i, k ->
                         if (i > 0) Line()
-                        RowItem(k.label, "${PROVIDERS[k.provider] ?: k.provider} · ${k.model ?: "no model"} · ••••${k.last4 ?: ""}",
-                            trail = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Test", color = P.blue, modifier = Modifier.padding(6.dp).clickable {
-                                        scope.launch {
-                                            message = try { api.testAiKey(k.id) } catch (e: Exception) { false to (e.message ?: "Error") }
-                                        }
-                                    })
-                                    Text("Delete", color = P.red, modifier = Modifier.padding(6.dp).clickable {
-                                        scope.launch {
-                                            try { api.deleteAiKey(k.id); reload++ } catch (e: Exception) { message = false to (e.message ?: "Error") }
-                                        }
-                                    })
-                                }
-                            })
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            Text(k.label, color = P.text, fontSize = 16.sp)
+                            Text("${PROVIDERS[k.provider] ?: k.provider} · ${k.model ?: "no model yet"}", color = P.sub, fontSize = 13.5.sp)
+                            if (k.last4 != null) SecretLine("••••••••${k.last4}", "key") { pw -> api.revealAiKey(k.id, pw) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Text("Test", color = P.blue, modifier = Modifier.padding(vertical = 6.dp).clickable {
+                                    message = true to "Testing ${k.label}…"
+                                    scope.launch {
+                                        message = try { api.testAiKey(k.id) } catch (e: Exception) { false to (e.message ?: "Error") }
+                                        reload++
+                                    }
+                                })
+                                Text("Change model", color = P.blue, modifier = Modifier.padding(vertical = 6.dp).clickable {
+                                    scope.launch {
+                                        try { modelsFor = k to api.aiKeyModels(k.id) } catch (e: Exception) { message = false to (e.message ?: "Error") }
+                                    }
+                                })
+                                Text("Delete", color = P.red, modifier = Modifier.padding(vertical = 6.dp).clickable { deleting = k })
+                            }
+                        }
                     }
                 }
             }
-
-            SectionTitle("Add a key")
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(PROVIDERS.keys.toList()) { p -> Pill(PROVIDERS[p] ?: p, provider == p) { provider = p } }
-            }
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field(label, { label = it }, "Name, e.g. My Claude key")
-                Field(apiKey, { apiKey = it }, if (provider == "ollama") "API key (usually not needed)" else "API key", password = true)
-                Field(model, { model = it }, "Model, e.g. claude-sonnet-5-5")
-                if (provider == "ollama" || provider == "custom") Field(baseUrl, { baseUrl = it }, "Server address (Base URL)")
-                PrimaryButton("Add key", modifier = Modifier.fillMaxWidth(), busy = busy,
-                    enabled = label.isNotBlank() && (apiKey.isNotBlank() || provider == "ollama"), onClick = {
-                        busy = true
-                        scope.launch {
-                            try {
-                                api.addAiKey(provider, label.trim(), apiKey.trim().ifEmpty { null }, model.trim().ifEmpty { null }, baseUrl.trim().ifEmpty { null })
-                                label = ""; apiKey = ""; model = ""; baseUrl = ""
-                                message = true to "Key added. Tap Test to check it."
-                                reload++
-                            } catch (e: Exception) {
-                                message = false to (e.message ?: "Error")
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    })
-            }
+            AddAiKey(api) { text -> message = true to text; reload++ }
         }
     }
+
+    modelsFor?.let { (k, models) ->
+        ModelPickerDialog(models, k.model, onPick = { m ->
+            scope.launch {
+                try {
+                    api.editAiKey(k.id, JSONObject().put("default_model", m))
+                    message = true to "${k.label} now uses $m."
+                    reload++
+                } catch (e: Exception) { message = false to (e.message ?: "Error") }
+            }
+        }, onClose = { modelsFor = null })
+    }
+    deleting?.let { k ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete ${k.label}?") },
+            text = { Text("It goes to the Trash. An admin can bring it back for 30 days.", color = P.sub) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    scope.launch { try { api.deleteAiKey(k.id); reload++ } catch (e: Exception) { message = false to (e.message ?: "Error") } }
+                }) { Text("Delete", color = P.red) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel", color = P.sub) } },
+        )
+    }
+}
+
+/** Paste a key: the server finds the company and picks a model. "Set it up manually" for any other company. */
+@Composable
+private fun AddAiKey(api: Api, onAdded: (String) -> Unit) {
+    var apiKey by remember { mutableStateOf("") }
+    var label by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<DetectedKey?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var manual by remember { mutableStateOf(false) }
+    var provider by remember { mutableStateOf("auto") }
+    var baseUrl by remember { mutableStateOf("") }
+    var providers by remember { mutableStateOf<List<ProviderInfo>>(emptyList()) }
+    var picking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    // Check the key a moment after it is pasted.
+    LaunchedEffect(apiKey, baseUrl, manual) {
+        found = null
+        problem = null
+        val k = apiKey.trim()
+        val b = if (manual) baseUrl.trim() else ""
+        if (k.length < 16 && b.isEmpty()) return@LaunchedEffect
+        delay(700)
+        checking = true
+        try {
+            val d = api.detectAiKey(k.ifEmpty { null }, b.ifEmpty { null })
+            found = d
+            model = d.defaultModel ?: ""
+            if (!manual) provider = d.provider
+        } catch (e: Exception) {
+            problem = e.message ?: "Could not check the key."
+        } finally {
+            checking = false
+        }
+    }
+    LaunchedEffect(manual) {
+        if (manual && providers.isEmpty()) try { providers = api.aiProviders() } catch (_: Exception) { }
+    }
+
+    SectionTitle("Add a key")
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Field(apiKey, { apiKey = it.trim() }, "Paste your API key", password = true)
+        when {
+            checking -> Text("Checking the key…", color = P.sub, fontSize = 14.sp)
+            found != null -> {
+                val d = found!!
+                Text("Found: ${d.name} · ${d.models.size} models", color = P.green, fontSize = 14.5.sp)
+            }
+            problem != null -> Text(problem ?: "", color = P.red, fontSize = 14.sp)
+        }
+        val d = found
+        if (d != null || manual) {
+            RowItem("Model", model.ifBlank { "Choose a model" }, trail = { Text("Change", color = P.blue) },
+                onClick = { picking = true })
+        }
+        Field(label, { label = it }, "Name (optional)", placeholder = d?.let { "My ${it.name.substringBefore(" (")} key" })
+        Text(if (manual) "Hide manual setup" else "Set it up manually", color = P.blue, fontSize = 14.5.sp,
+            modifier = Modifier.padding(vertical = 4.dp).clickable { manual = !manual })
+        if (manual) {
+            Text("Company", color = P.sub, fontSize = 13.sp)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Pill("Find it from the key", provider == "auto") { provider = "auto" } }
+                items(providers) { p -> Pill(p.name, provider == p.id) { provider = p.id } }
+            }
+            Field(baseUrl, { baseUrl = it.trim() }, "Server address (Base URL)", placeholder = "https://api.example.com/v1")
+            Text("Needed for Ollama, \"Other\" or a company that is not in the list. It usually ends in /v1.",
+                color = P.sub, fontSize = 13.sp)
+        }
+        PrimaryButton("Add key", modifier = Modifier.fillMaxWidth(), busy = busy,
+            enabled = apiKey.isNotBlank() || (manual && baseUrl.isNotBlank()), onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        val p = if (manual && provider != "auto") provider else (found?.provider ?: "auto")
+                        val k = api.addAiKey(p, label.trim().ifEmpty { null }, apiKey.trim().ifEmpty { null },
+                            model.trim().ifEmpty { null }, if (manual) baseUrl.trim().ifEmpty { null } else null)
+                        apiKey = ""; label = ""; model = ""; baseUrl = ""; found = null; manual = false; provider = "auto"
+                        onAdded("${k.label} added with ${k.model ?: "no model"}. Tap Test to check it.")
+                    } catch (e: Exception) {
+                        problem = e.message ?: "Error"
+                    } finally {
+                        busy = false
+                    }
+                }
+            })
+    }
+    if (picking) ModelPickerDialog(found?.models ?: emptyList(), model, onPick = { model = it }, onClose = { picking = false })
 }

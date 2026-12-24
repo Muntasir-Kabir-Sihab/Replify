@@ -54,7 +54,7 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-          VERSION_NAME: 0.14.${{ github.run_number }}
+          VERSION_NAME: 0.15.${{ github.run_number }}
           FLAVOR: ${{ inputs.flavor }}
           RUN: ${{ github.run_number }}
         run: |
@@ -69,11 +69,11 @@ jobs:
         env:
           FLAVOR: ${{ inputs.flavor }}
           RUN: ${{ github.run_number }}
-        run: cp "app/build/outputs/bundle/${FLAVOR}Release/app-${FLAVOR}-release.aab" "Replify-${FLAVOR}-0.14.${RUN}.aab"
+        run: cp "app/build/outputs/bundle/${FLAVOR}Release/app-${FLAVOR}-release.aab" "Replify-${FLAVOR}-0.15.${RUN}.aab"
 
       - name: Upload the AAB
         uses: actions/upload-artifact@v4
         with:
-          name: Replify-${{ inputs.flavor }}-0.14.${{ github.run_number }}
+          name: Replify-${{ inputs.flavor }}-0.15.${{ github.run_number }}
           path: Replify-*.aab
           retention-days: 30

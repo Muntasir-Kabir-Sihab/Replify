@@ -29,6 +29,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -189,6 +197,8 @@ fun Field(
     keyboard: KeyboardType = KeyboardType.Text,
     placeholder: String? = null,
 ) {
+    // Password boxes get an eye button to show or hide what was typed.
+    var shown by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -197,8 +207,15 @@ fun Field(
         modifier = modifier.fillMaxWidth(),
         singleLine = singleLine,
         minLines = if (singleLine) 1 else minLines,
-        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
+        trailingIcon = if (password) {
+            {
+                IconButton(onClick = { shown = !shown }) {
+                    Icon(if (shown) EyeOffIcon else EyeIcon, contentDescription = if (shown) "Hide password" else "Show password", tint = P.sub)
+                }
+            }
+        } else null,
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = P.card, unfocusedContainerColor = P.card),
     )
@@ -257,4 +274,29 @@ fun waitingFor(t: OffsetDateTime?): String {
         d.toHours() < 24 -> "${d.toHours()} h"
         else -> "${d.toDays()} d"
     }
+}
+
+
+// ------------------------------------------------------------ line icons not in the core icon set
+
+private fun lineIcon(name: String, paths: List<String>): ImageVector {
+    val b = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+    for (d in paths) {
+        b.addPath(PathParser().parsePathString(d).toNodes(), fill = null, stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+    }
+    return b.build()
+}
+
+val EyeIcon: ImageVector by lazy {
+    lineIcon("eye", listOf("M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"))
+}
+
+val EyeOffIcon: ImageVector by lazy {
+    lineIcon("eye_off", listOf("M3 3l18 18", "M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1",
+        "M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2"))
+}
+
+val CopyIcon: ImageVector by lazy {
+    lineIcon("copy", listOf("M10 8h10v12H10z", "M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"))
 }
