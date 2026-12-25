@@ -1,5 +1,7 @@
 package com.adveriumlab.replify.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.OffsetDateTime
@@ -12,6 +14,20 @@ fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> = (0 until length())
 fun JSONArray.strings(): List<String> = (0 until length()).map { optString(it) }
 
 val CHANNELS = listOf("WhatsApp", "Email", "ClickUp", "Facebook", "Instagram", "LinkedIn", "Fiverr", "Upwork", "SMS", "Phone", "Other")
+
+/** The platforms of this account: the built-in ones plus the ones added in Settings → Platforms. */
+object PlatformList {
+    var names by androidx.compose.runtime.mutableStateOf(CHANNELS)
+}
+
+/** One platform tab above a client's chat. */
+data class ChannelCount(val channel: String, val messages: Int, val waiting: Boolean) {
+    companion object {
+        fun from(o: JSONObject) = ChannelCount(o.optString("channel"), o.optInt("messages"), o.optBoolean("waiting"))
+    }
+}
+
+data class Platform(val name: String, val builtIn: Boolean)
 
 data class ChannelAddress(val channel: String, val address: String) {
     fun toJson(): JSONObject = JSONObject().put("channel", channel).put("address", address)
@@ -69,6 +85,7 @@ data class Message(
     val incomplete: Boolean,
     val media: List<MediaRef> = emptyList(),
     val senderName: String? = null,
+    val subject: String? = null,
 ) {
     val fromMe: Boolean get() = direction == "out"
 
@@ -83,6 +100,7 @@ data class Message(
             incomplete = o.optBoolean("incomplete", false),
             media = o.arr("media").mapObjects { MediaRef(it.getString("id"), it.optString("kind"), it.optString("filename")) },
             senderName = o.str("sender_name"),
+            subject = o.str("subject"),
         )
     }
 }
@@ -95,9 +113,11 @@ data class NewMessage(
     val channel: String,
     val source: String,
     val senderName: String? = null,
+    val subject: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("sender_name", senderName ?: JSONObject.NULL)
+        .put("subject", subject ?: JSONObject.NULL)
         .put("direction", direction)
         .put("text", text)
         .put("channel", channel)

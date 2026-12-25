@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adveriumlab.replify.data.Api
-import com.adveriumlab.replify.data.CHANNELS
+import com.adveriumlab.replify.data.PlatformList
 import com.adveriumlab.replify.data.Contact
 import com.adveriumlab.replify.data.NewMessage
 import com.adveriumlab.replify.data.ParseResult
@@ -60,9 +60,9 @@ private const val SAVE_BATCH = 2000
  */
 @Composable
 fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode: Boolean, sharedText: String?, openMenu: () -> Unit,
-                fileUri: String? = null, nameHint: String? = null) {
+                fileUri: String? = null, nameHint: String? = null, startChannel: String? = null) {
     var contact by remember { mutableStateOf<Contact?>(null) }
-    var channel by remember { mutableStateOf("WhatsApp") }
+    var channel by remember { mutableStateOf(startChannel ?: "WhatsApp") }
     var text by remember { mutableStateOf(sharedText ?: "") }
     var fileNote by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<ParseResult?>(null) }
@@ -153,7 +153,7 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
                 }
                 SectionTitle("Channel")
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(CHANNELS) { ch -> Pill(ch, channel == ch) { channel = ch } }
+                    items(PlatformList.names) { ch -> Pill(ch, channel == ch) { channel = ch } }
                 }
 
                 if (importMode) {

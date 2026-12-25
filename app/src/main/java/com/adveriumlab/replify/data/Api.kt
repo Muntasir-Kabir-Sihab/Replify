@@ -161,8 +161,26 @@ class Api(private val store: Store) {
         call("DELETE", "/api/v1/contacts/$id")
     }
 
-    suspend fun messages(contactId: String): List<Message> =
-        JSONArray(call("GET", "/api/v1/contacts/$contactId/messages?limit=300")).mapObjects { Message.from(it) }
+    suspend fun messages(contactId: String, channel: String? = null): List<Message> {
+        val only = channel?.let { "&channel=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""
+        return JSONArray(call("GET", "/api/v1/contacts/$contactId/messages?limit=500$only")).mapObjects { Message.from(it) }
+    }
+
+    /** The platforms a client has written on, for the tabs above the chat. */
+    suspend fun contactChannels(contactId: String): List<ChannelCount> =
+        JSONArray(call("GET", "/api/v1/contacts/$contactId/channels")).mapObjects { ChannelCount.from(it) }
+
+    suspend fun platforms(): List<Platform> =
+        JSONArray(call("GET", "/api/v1/channels")).mapObjects { Platform(it.optString("name"), it.optBoolean("built_in")) }
+            .also { list -> PlatformList.names = list.map { it.name } }
+
+    suspend fun addPlatform(name: String) {
+        call("POST", "/api/v1/channels", JSONObject().put("name", name))
+    }
+
+    suspend fun removePlatform(name: String) {
+        call("DELETE", "/api/v1/channels/" + java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20"))
+    }
 
     /** Saves messages in batches of 1000. */
     suspend fun addMessages(contactId: String, items: List<NewMessage>): SaveResult {
@@ -189,9 +207,12 @@ class Api(private val store: Store) {
 
     // ------------------------------------------------------------ AI
 
-    suspend fun startAi(contactId: String, messageId: String?): AiSession =
-        AiSession.from(JSONObject(call("POST", "/api/v1/contacts/$contactId/ai",
-            JSONObject().put("message_id", messageId ?: JSONObject.NULL))))
+    /** Reply to one message, several chosen messages, or the newest message (on one platform when [channel] is set). */
+    suspend fun startAi(contactId: String, messageId: String?, messageIds: List<String> = emptyList(), channel: String? = null): AiSession =
+        AiSession.from(JSONObject(call("POST", "/api/v1/contacts/$contactId/ai", JSONObject()
+            .put("message_id", messageId ?: JSONObject.NULL)
+            .put("message_ids", if (messageIds.isEmpty()) JSONObject.NULL else JSONArray(messageIds))
+            .put("channel", channel ?: JSONObject.NULL))))
 
     suspend fun writeReplies(sessionId: String, answer: String?, moodId: String?, instruction: String?): AiSession =
         AiSession.from(JSONObject(call("POST", "/api/v1/ai/sessions/$sessionId/replies", JSONObject()
@@ -232,6 +253,70 @@ class Api(private val store: Store) {
     }
 
     suspend fun editAiKey(id: String, changes: JSONObject): AiKey = AiKey.from(JSONObject(call("PATCH", "/api/v1/ai/keys/$id", changes)))
+
+    // ------------------------------------------------------------ ClickUp
+
+    /** null when ClickUp is not connected; otherwise the Workspace name. */
+    suspend fun clickUpWorkspace(): String? {
+        val o = JSONObject(call("GET", "/api/v1/clickup/connection"))
+        return if (o.optBoolean("connected")) o.optString("team_name") else null
+    }
+
+    suspend fun connectClickUp(token: String): String =
+        JSONObject(call("POST", "/api/v1/clickup/connection", JSONObject().put("token", token))).optString("team_name")
+
+    suspend fun disconnectClickUp() {
+        call("DELETE", "/api/v1/clickup/connection")
+    }
+
+    suspend fun clickUpTree(): CuTree = cuTree(JSONObject(call("GET", "/api/v1/clickup/tree")))
+
+    suspend fun clickUpTasks(listId: String): List<CuTask> =
+        JSONArray(call("GET", "/api/v1/clickup/lists/$listId/tasks")).mapObjects { cuTask(it) }
+
+    suspend fun clickUpThread(kind: String, refId: String, name: String): CuThread =
+        if (kind == "task") cuThread(JSONObject(call("GET", "/api/v1/clickup/tasks/$refId")), "comments")
+        else cuThread(JSONObject(call("GET", "/api/v1/clickup/channels/$refId/messages?name=" +
+            java.net.URLEncoder.encode(name, "UTF-8"))), "messages")
+
+    /** Sends only when the person pressed Send. */
+    suspend fun clickUpSend(kind: String, refId: String, name: String, text: String, contactId: String?) {
+        val path = if (kind == "task") "/api/v1/clickup/tasks/$refId/comments" else "/api/v1/clickup/channels/$refId/messages"
+        call("POST", path, JSONObject().put("text", text).put("name", name).put("contact_id", contactId ?: JSONObject.NULL))
+    }
+
+    suspend fun clickUpAi(kind: String, refId: String, name: String, itemIds: List<String>, contactId: String?): AiSession =
+        AiSession.from(JSONObject(call("POST", "/api/v1/clickup/ai", JSONObject()
+            .put("kind", kind).put("ref_id", refId).put("name", name)
+            .put("item_ids", if (itemIds.isEmpty()) JSONObject.NULL else JSONArray(itemIds))
+            .put("contact_id", contactId ?: JSONObject.NULL))))
+
+    suspend fun clickUpStatuses(listId: String): List<CuStatus> =
+        JSONArray(call("GET", "/api/v1/clickup/lists/$listId/statuses")).mapObjects { CuStatus(it.optString("status"), it.str("color")) }
+
+    suspend fun clickUpSetStatus(taskId: String, status: String) {
+        call("PUT", "/api/v1/clickup/tasks/$taskId/status", JSONObject().put("status", status))
+    }
+
+    suspend fun clickUpLinks(contactId: String): List<CuLink> =
+        JSONArray(call("GET", "/api/v1/contacts/$contactId/clickup")).mapObjects {
+            CuLink(it.optString("id"), it.optString("kind"), it.optString("ref_id"), it.optString("name"))
+        }
+
+    suspend fun linkClickUp(contactId: String, kind: String, refId: String, name: String) {
+        call("POST", "/api/v1/contacts/$contactId/clickup", JSONObject().put("kind", kind).put("ref_id", refId).put("name", name))
+    }
+
+    suspend fun unlinkClickUp(contactId: String, linkId: String) {
+        call("DELETE", "/api/v1/contacts/$contactId/clickup/$linkId")
+    }
+
+    suspend fun dbOverview(): JSONObject = JSONObject(call("GET", "/api/v1/database/overview"))
+
+    suspend fun dbTable(name: String, offset: Int = 0): JSONObject = JSONObject(call("GET", "/api/v1/database/table/$name?limit=50&offset=$offset"))
+
+    suspend fun syncClickUp(contactId: String): Int =
+        JSONObject(call("POST", "/api/v1/contacts/$contactId/clickup/sync")).optInt("saved")
 
     /** The whole saved key, after the person types their own password. */
     suspend fun revealAiKey(id: String, password: String): String =

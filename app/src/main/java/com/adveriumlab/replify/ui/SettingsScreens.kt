@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.AlertDialog
@@ -81,6 +82,12 @@ fun SettingsScreen(api: Api, store: Store, nav: Nav, openMenu: () -> Unit, onSig
             UpdateBanner()
             Group { RowItem(store.userName ?: "", store.userEmail, lead = { Avatar(store.userName ?: "?", 40) }) }
             if (error != null) ErrorBox(error ?: "")
+
+            SectionTitle("Platforms")
+            Group {
+                RowItem("Platforms", "WhatsApp, Email, ClickUp and the ones you add yourself",
+                    lead = { Tile(Icons.Filled.Add, Color(0xFF0B8457)) }, onClick = { nav.go(Screen.Platforms) })
+            }
 
             SectionTitle("AI")
             Group {

@@ -73,10 +73,17 @@ sealed interface Screen {
     data object Inbox : Screen
     data class Client(val id: String) : Screen
     data class ContactEdit(val id: String?) : Screen
-    data class AddMessage(val contactId: String?) : Screen
+    data class AddMessage(val contactId: String?, val channel: String? = null) : Screen
     data class Paste(val contactId: String?, val importMode: Boolean, val text: String? = null,
-                     val fileUri: String? = null, val nameHint: String? = null) : Screen
-    data class AiReply(val contactId: String, val messageId: String?) : Screen
+                     val fileUri: String? = null, val nameHint: String? = null, val channel: String? = null) : Screen
+    data class AiReply(val contactId: String, val messageId: String?, val messageIds: List<String> = emptyList(),
+                       val channel: String? = null) : Screen
+    data object Platforms : Screen
+    data object ClickUp : Screen
+    data object Database : Screen
+    data class DatabaseTable(val name: String, val label: String) : Screen
+    data class ClickUpList(val id: String, val name: String) : Screen
+    data class ClickUpThread(val kind: String, val refId: String, val name: String, val contactId: String? = null) : Screen
     data object Settings : Screen
     data object AiKeys : Screen
     data object Capture : Screen
@@ -132,6 +139,7 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
         // After signing in: fetch the clients to capture and the screen labels.
         Replify.capture.refreshTracked(force = true)
         Replify.capture.refreshConfig(force = true)
+        runCatching { api.platforms() }
     }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -169,6 +177,7 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
                     DrawerItem("Clients", Icons.Filled.Person, false) { pick(Screen.Inbox) }
                     DrawerItem("Tasks", Icons.Filled.CheckCircle, cur == Screen.Tasks) { pick(Screen.Tasks) }
                     DrawerItem("Search", Icons.Filled.Search, cur == Screen.Search) { pick(Screen.Search) }
+                    DrawerItem("ClickUp", Icons.Filled.CheckCircle, cur == Screen.ClickUp) { pick(Screen.ClickUp) }
                     DrawerItem("Incomplete & pending", Icons.Filled.Warning, false) { soon("Incomplete & pending", "Cut-off messages are completed automatically when you open the chat. Open promises and requests are on the Tasks screen.") }
                     DrawerGroup("AI")
                     DrawerItem("Assistant", Icons.Filled.Star, cur == Screen.Assistant(null)) { pick(Screen.Assistant(null)) }
@@ -180,8 +189,9 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
                     DrawerGroup("Data")
                     DrawerItem("Import & add", Icons.Filled.Add, (cur as? Screen.Paste) != null) { pick(Screen.Paste(null, false)) }
                     DrawerItem("Files", Icons.AutoMirrored.Filled.List, cur == Screen.Files) { pick(Screen.Files) }
+                    DrawerItem("Database", Icons.Filled.Build, cur == Screen.Database) { pick(Screen.Database) }
                     DrawerItem("Topics & categories", Icons.Filled.Create, false) { pick(Screen.AnalysisList) }
-                    DrawerItem("Channels", Icons.Filled.Share, false) { soon("Channels", "WhatsApp, Email, ClickUp, LinkedIn, Fiverr, Upwork and more can already be chosen for every message.") }
+                    DrawerItem("Platforms", Icons.Filled.Share, cur == Screen.Platforms) { pick(Screen.Platforms) }
                     DrawerItem("Trash", Icons.Filled.Delete, false) { soon("Trash", "Deleted items stay 30 days. For now, restore them in the Admin panel (Admin → Trash).") }
                     DrawerGroup("System")
                     DrawerItem("Settings", Icons.Filled.Settings, cur == Screen.Settings) { pick(Screen.Settings) }
@@ -206,9 +216,15 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
                 Screen.Inbox -> InboxScreen(api, nav, openMenu)
                 is Screen.Client -> ClientScreen(api, nav, s.id)
                 is Screen.ContactEdit -> ContactEditScreen(api, nav, s.id)
-                is Screen.AddMessage -> AddMessageScreen(api, nav, s.contactId)
-                is Screen.Paste -> PasteScreen(api, store, nav, s.contactId, s.importMode, s.text, openMenu, s.fileUri, s.nameHint)
-                is Screen.AiReply -> AiReplyScreen(api, nav, s.contactId, s.messageId)
+                is Screen.AddMessage -> AddMessageScreen(api, nav, s.contactId, s.channel)
+                is Screen.Paste -> PasteScreen(api, store, nav, s.contactId, s.importMode, s.text, openMenu, s.fileUri, s.nameHint, s.channel)
+                is Screen.AiReply -> AiReplyScreen(api, nav, s.contactId, s.messageId, s.messageIds, s.channel)
+                Screen.Platforms -> PlatformsScreen(api, nav)
+                Screen.ClickUp -> ClickUpHomeScreen(api, nav, openMenu)
+                Screen.Database -> DatabaseScreen(api, nav, openMenu)
+                is Screen.DatabaseTable -> DatabaseTableScreen(api, nav, s.name, s.label)
+                is Screen.ClickUpList -> ClickUpListScreen(api, nav, s.id, s.name)
+                is Screen.ClickUpThread -> ClickUpThreadScreen(api, nav, s.kind, s.refId, s.name, s.contactId)
                 Screen.Settings -> SettingsScreen(api, store, nav, openMenu, onSignedOut)
                 Screen.AiKeys -> AiKeysScreen(api, nav, openMenu)
                 Screen.Capture -> CaptureScreen(nav, openMenu)

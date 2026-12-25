@@ -50,7 +50,8 @@ import java.time.OffsetDateTime
 
 /** Explain -> ask what you want to say -> 3 replies. Replify never sends; you send it yourself. */
 @Composable
-fun AiReplyScreen(api: Api, nav: Nav, contactId: String, messageId: String?) {
+fun AiReplyScreen(api: Api, nav: Nav, contactId: String, messageId: String?, messageIds: List<String> = emptyList(),
+                  channel: String? = null) {
     var session by remember { mutableStateOf<AiSession?>(null) }
     var contact by remember { mutableStateOf<Contact?>(null) }
     var moods by remember { mutableStateOf<List<Mood>>(emptyList()) }
@@ -72,7 +73,7 @@ fun AiReplyScreen(api: Api, nav: Nav, contactId: String, messageId: String?) {
                 runCatching { Replify.capture.sendNow() }
                 if (contact == null) contact = api.contact(contactId)
                 if (moods.isEmpty()) moods = runCatching { api.moods() }.getOrDefault(emptyList())
-                val s = api.startAi(contactId, messageId)
+                val s = api.startAi(contactId, messageId, messageIds, channel)
                 session = s
                 moodId = s.moodId ?: contact?.defaultMoodId
             } catch (e: Exception) {
@@ -170,7 +171,7 @@ fun AiReplyScreen(api: Api, nav: Nav, contactId: String, messageId: String?) {
                                     clipboard.setText(AnnotatedString(r.text))
                                     Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
                                 }, Modifier.weight(1f))
-                                PrimaryButton(putLabel(s.channel), { putInTextBox(context, contact, s.channel, r.text) { clipboard.setText(AnnotatedString(r.text)) } },
+                                PrimaryButton(putLabel(s.channel), { putInTextBox(context, contact, s.channel, r.text, Regex("^\\(Email subject: (.*)\\)").find(s.messageText)?.groupValues?.get(1)) { clipboard.setText(AnnotatedString(r.text)) } },
                                     Modifier.weight(1.4f))
                             }
                             TextButton(onClick = {
@@ -211,11 +212,19 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit)
 private fun putLabel(channel: String?) = when (channel) {
     "WhatsApp", null -> "Put in WhatsApp"
     "Email" -> "Put in email"
-    else -> "Copy for $channel"
+    "SMS" -> "Put in SMS"
+    else -> if (channel != null && SITES.containsKey(channel)) "Copy & open $channel" else "Copy for $channel"
 }
 
+/** Inbox pages of platforms that have no "open with text" link: the reply is copied, then the inbox opens. */
+private val SITES = mapOf(
+    "LinkedIn" to "https://www.linkedin.com/messaging/", "Upwork" to "https://www.upwork.com/ab/messages/",
+    "Fiverr" to "https://www.fiverr.com/inbox", "Facebook" to "https://www.facebook.com/messages/",
+    "Instagram" to "https://www.instagram.com/direct/inbox/", "ClickUp" to "https://app.clickup.com/",
+)
+
 /** Opens the chat with the reply already in the text box. The user presses Send. */
-private fun putInTextBox(context: Context, contact: Contact?, channel: String?, text: String, copy: () -> Unit) {
+private fun putInTextBox(context: Context, contact: Contact?, channel: String?, text: String, subject: String? = null, copy: () -> Unit) {
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
     try {
         when (channel ?: "WhatsApp") {
@@ -234,8 +243,23 @@ private fun putInTextBox(context: Context, contact: Contact?, channel: String?, 
                     copy()
                     toast("Copied. Add the client's email to open it directly.")
                 } else {
-                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(addr) + "?body=" + Uri.encode(text))))
+                    val subj = subject?.let { "subject=" + Uri.encode(if (it.startsWith("Re:", true)) it else "Re: $it") + "&" } ?: ""
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(addr) + "?" + subj + "body=" + Uri.encode(text))))
                 }
+            }
+            "SMS" -> {
+                val number = (contact?.address("SMS") ?: contact?.address("Phone") ?: contact?.address("WhatsApp"))?.filter { it.isDigit() || it == '+' }
+                if (number.isNullOrEmpty()) {
+                    copy()
+                    toast("Copied. Add the client's phone number to open SMS directly.")
+                } else {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", text))
+                }
+            }
+            in SITES.keys -> {
+                copy()
+                toast("Copied. Paste it in $channel.")
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SITES.getValue(channel!!))))
             }
             else -> {
                 copy()
