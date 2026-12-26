@@ -87,10 +87,10 @@ fun SettingsScreen(api: Api, store: Store, nav: Nav, openMenu: () -> Unit, onSig
             SectionTitle("Look")
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (k, label) ->
-                    Pill(label, Look.mode == k) {
-                        val before = Look.mode
-                        Look.mode = k
-                        scope.launch { try { api.saveTheme(k) } catch (e: Exception) { Look.mode = before; error = e.message } }
+                    Pill(label, ThemeChoice.mode == k) {
+                        val before = ThemeChoice.mode
+                        ThemeChoice.mode = k
+                        scope.launch { try { api.saveTheme(k) } catch (e: Exception) { ThemeChoice.mode = before; error = e.message } }
                     }
                 }
             }

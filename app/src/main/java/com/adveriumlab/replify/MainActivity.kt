@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Replify.init(this)
-        com.adveriumlab.replify.ui.Look.mode = Replify.store.theme
+        com.adveriumlab.replify.ui.ThemeChoice.mode = Replify.store.theme
         startScreen = screenFor(intent)
         setContent {
             ReplifyTheme {

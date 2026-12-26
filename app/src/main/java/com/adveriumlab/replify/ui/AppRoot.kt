@@ -141,7 +141,7 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
         Replify.capture.refreshConfig(force = true)
         runCatching { api.platforms() }
         // The look may have been changed on the web: use the account's choice.
-        runCatching { Look.mode = api.refreshMe() }
+        runCatching { ThemeChoice.mode = api.refreshMe() }
     }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
