@@ -133,8 +133,8 @@ fun PasteScreen(api: Api, store: Store, nav: Nav, contactId: String?, importMode
 
     val isRoot = nav.stack.size == 1
     Column(Modifier.fillMaxSize()) {
-        if (isRoot) TopBar(Icons.Filled.Menu, "Open menu", openMenu, "")
-        else TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, "")
+        if (isRoot) TopBar(Lu.menu, "Open menu", openMenu, "")
+        else TopBar(Lu.back, "Back", { nav.back() }, "")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             BigTitle(if (importMode) "Import chat" else "Paste from copy",
                 if (importMode) "WhatsApp → chat → ⋮ → More → Export chat → Without media → Replify or Files"

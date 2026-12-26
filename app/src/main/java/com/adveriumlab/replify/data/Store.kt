@@ -35,6 +35,11 @@ class Store(context: Context) {
         get() = prefs.getString("user_role", null)
         set(value) = prefs.edit().putString("user_role", value).apply()
 
+    /** system, light or dark. Saved on the account too, so the web app and Admin use the same look. */
+    var theme: String
+        get() = prefs.getString("theme", null) ?: "system"
+        set(value) = prefs.edit().putString("theme", value).apply()
+
     val signedIn: Boolean get() = !refreshToken.isNullOrBlank()
 
     fun clearSession() {

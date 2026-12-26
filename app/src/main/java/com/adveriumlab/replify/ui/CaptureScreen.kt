@@ -82,7 +82,7 @@ fun CaptureScreen(nav: Nav, openMenu: () -> Unit) {
     val pending = cap.pendingCount
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu)
+        TopBar(Lu.menu, "Open menu", openMenu)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             val (state, kind) = when {
                 paused -> "Paused" to ChipKind.Amber

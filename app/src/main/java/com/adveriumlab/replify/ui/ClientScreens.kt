@@ -126,13 +126,13 @@ fun ClientScreen(api: Api, nav: Nav, contactId: String) {
 
     Column(Modifier.fillMaxSize()) {
         if (selecting) {
-            TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Stop choosing", { selected.clear() }, "${selected.size} chosen")
+            TopBar(Lu.back, "Stop choosing", { selected.clear() }, "${selected.size} chosen")
         } else {
-            TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, contact?.name ?: "") {
-                IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
-                IconButton(onClick = { nav.go(Screen.ClientAnalysis(contactId)) }) { Icon(Icons.Filled.Info, contentDescription = "Analysis and tasks", tint = P.blue) }
-                IconButton(onClick = { nav.go(Screen.Assistant(contactId)) }) { Icon(Icons.Filled.Star, contentDescription = "Ask AI about this client", tint = P.blue) }
-                IconButton(onClick = { nav.go(Screen.AddMessage(contactId, channelFilter.takeIf { it != ALL })) }) { Icon(Icons.Filled.Add, contentDescription = "Add message", tint = P.blue) }
+            TopBar(Lu.back, "Back", { nav.back() }, contact?.name ?: "") {
+                IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
+                IconButton(onClick = { nav.go(Screen.ClientAnalysis(contactId)) }) { Icon(Lu.info, contentDescription = "Analysis and tasks", tint = P.blue) }
+                IconButton(onClick = { nav.go(Screen.Assistant(contactId)) }) { Icon(Lu.sparkles, contentDescription = "Ask AI about this client", tint = P.blue) }
+                IconButton(onClick = { nav.go(Screen.AddMessage(contactId, channelFilter.takeIf { it != ALL })) }) { Icon(Lu.add, contentDescription = "Add message", tint = P.blue) }
             }
         }
         val c = contact
@@ -423,7 +423,7 @@ fun AddMessageScreen(api: Api, nav: Nav, contactId: String?, startChannel: Strin
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, "Add message")
+        TopBar(Lu.back, "Back", { nav.back() }, "Add message")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             val c = contact
             if (c == null) {
@@ -533,7 +533,7 @@ fun ContactEditScreen(api: Api, nav: Nav, contactId: String?) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, if (contactId == null) "New client" else "Edit client")
+        TopBar(Lu.back, "Back", { nav.back() }, if (contactId == null) "New client" else "Edit client")
         if (!loaded) {
             if (error != null) ErrorBox(error ?: "") else Loading()
         } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),

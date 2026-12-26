@@ -118,9 +118,9 @@ fun ApiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
-            IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, contentDescription = "New key", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
+            IconButton(onClick = { adding = true }) { Icon(Lu.add, contentDescription = "New key", tint = P.blue) }
         }
         BigTitle("API keys", "Let other programs (Zapier, Make, n8n, your scripts) add messages or read data")
         if (error != null) ErrorBox(error ?: "") { reload++ }
@@ -240,9 +240,9 @@ fun WebhooksScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
-            IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, contentDescription = "New webhook", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
+            IconButton(onClick = { adding = true }) { Icon(Lu.add, contentDescription = "New webhook", tint = P.blue) }
         }
         BigTitle("Webhooks", "Replify calls an address (Zapier, Make, n8n, Slack …) when something happens")
         if (error != null) ErrorBox(error ?: "") { reload++ }

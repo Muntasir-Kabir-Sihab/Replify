@@ -124,6 +124,27 @@ class Api(private val store: Store) {
         store.userName = me.optString("name")
         store.userEmail = me.optString("email")
         store.userRole = me.optString("role")
+        store.theme = me.optString("theme", "system")
+    }
+
+    /** The account (name, role, look). Called when the app opens, so a change made on the web shows here too. */
+    suspend fun refreshMe(): String {
+        val me = JSONObject(call("GET", "/api/v1/auth/me"))
+        store.userName = me.optString("name")
+        store.userEmail = me.optString("email")
+        store.userRole = me.optString("role")
+        store.theme = me.optString("theme", "system")
+        return store.theme
+    }
+
+    /** Saves the look (system, light or dark) on the account: the web app and Admin change too. */
+    suspend fun saveTheme(theme: String) {
+        call("PATCH", "/api/v1/auth/me", JSONObject().put("theme", theme))
+        store.theme = theme
+    }
+
+    suspend fun changePassword(current: String, new: String) {
+        call("POST", "/api/v1/auth/password", JSONObject().put("current_password", current).put("new_password", new))
     }
 
     suspend fun logout() {
@@ -270,6 +291,34 @@ class Api(private val store: Store) {
     }
 
     suspend fun clickUpTree(): CuTree = cuTree(JSONObject(call("GET", "/api/v1/clickup/tree")))
+
+    /** Every connected ClickUp Workspace (from one or more ClickUp accounts). */
+    suspend fun clickUpWorkspaces(): List<CuWorkspace> =
+        JSONArray(call("GET", "/api/v1/clickup/connections")).mapObjects { cuWorkspace(it) }
+
+    /** Switches Workspace; the web opens the same one. */
+    suspend fun openClickUpWorkspace(id: String) {
+        call("POST", "/api/v1/clickup/connections/$id/open")
+    }
+
+    suspend fun removeClickUpWorkspace(id: String) {
+        call("DELETE", "/api/v1/clickup/connections/$id")
+    }
+
+    suspend fun clickUpMembers(): List<CuMember> =
+        JSONArray(call("GET", "/api/v1/clickup/members")).mapObjects { CuMember(it.optString("id"), it.optString("name"), it.optBoolean("me")) }
+
+    /** Adds a task (or a subtask, with parent) in ClickUp. Only when the person presses Add. */
+    suspend fun clickUpCreateTask(listId: String, name: String, status: String? = null, parent: String? = null): CuTask {
+        val o = JSONObject().put("name", name)
+        if (status != null) o.put("status", status)
+        if (parent != null) o.put("parent", parent)
+        return cuTask(JSONObject(call("POST", "/api/v1/clickup/lists/$listId/tasks", o)))
+    }
+
+    /** Changes a task: name, description, status, priority (0 clears), due (yyyy-MM-ddTHH:mm:ss) or clear_due, assignees. */
+    suspend fun clickUpEditTask(taskId: String, changes: JSONObject): CuTask =
+        cuTask(JSONObject(call("PATCH", "/api/v1/clickup/tasks/$taskId", changes)))
 
     suspend fun clickUpTasks(listId: String): List<CuTask> =
         JSONArray(call("GET", "/api/v1/clickup/lists/$listId/tasks")).mapObjects { cuTask(it) }

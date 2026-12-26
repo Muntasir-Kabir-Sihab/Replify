@@ -111,7 +111,7 @@ fun QuickPasteScreen(api: Api, nav: Nav, channelHint: String, contactHint: Strin
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { leave() }, "Paste a copied message")
+        TopBar(Lu.back, "Back", { leave() }, "Paste a copied message")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Field(text, { text = it }, "The message", Modifier.padding(horizontal = 16.dp), singleLine = false, minLines = 4,
                 placeholder = "Copy the message in the other app first. It appears here.")
@@ -140,7 +140,7 @@ fun QuickPasteScreen(api: Api, nav: Nav, channelHint: String, contactHint: Strin
             if (c != null) {
                 Group {
                     RowItem(c.name, c.business, lead = { Avatar(c.name, 36) },
-                        trail = { Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = P.green) },
+                        trail = { Icon(Lu.check, contentDescription = "Chosen", tint = P.green) },
                         onClick = { chosen = null })
                 }
                 Text("Tap to choose someone else", Modifier.padding(start = 20.dp, top = 4.dp), color = P.sub, fontSize = 13.sp)

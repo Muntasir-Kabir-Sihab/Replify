@@ -48,8 +48,8 @@ fun DatabaseScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     LaunchedEffect(reload) { try { data = api.dbOverview(); error = null } catch (e: Exception) { error = e.message } }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             val d = data
@@ -121,7 +121,7 @@ fun DatabaseTableScreen(api: Api, nav: Nav, name: String, label: String) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, label)
+        TopBar(Lu.back, "Back", { nav.back() }, label)
         Text("Table \"$name\" · columns: ${columns.joinToString(", ")}", Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             color = P.sub, fontSize = 12.5.sp)
         error?.let { ErrorBox(it) }

@@ -71,10 +71,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 fun kindIcon(kind: String): ImageVector = when (kind) {
-    "image" -> Icons.Filled.Star
-    "audio" -> Icons.Filled.PlayArrow
-    "video" -> Icons.Filled.AccountBox
-    else -> Icons.Filled.Create
+    "image" -> Lu.image
+    "audio" -> Lu.mic
+    "video" -> Lu.video
+    else -> Lu.fileText
 }
 
 fun kindColor(kind: String): Color = when (kind) {
@@ -143,8 +143,8 @@ fun FilesScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
         }
         BigTitle("Files", "Photos, voice, video and documents from your clients")
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -207,7 +207,7 @@ fun MediaDetailScreen(api: Api, nav: Nav, id: String) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, item?.filename ?: "")
+        TopBar(Lu.back, "Back", { nav.back() }, item?.filename ?: "")
         val m = item
         if (error != null) ErrorBox(error ?: "") { reload++ }
         if (m == null) {
@@ -348,7 +348,7 @@ fun ShareFilesScreen(api: Api, nav: Nav, uris: List<String>) {
     val parsed = remember(uris) { uris.map { Uri.parse(it) } }
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { if (contact != null) contact = null else nav.root(Screen.Today) }, "Save files")
+        TopBar(Lu.back, "Back", { if (contact != null) contact = null else nav.root(Screen.Today) }, "Save files")
         Box(Modifier.weight(1f).fillMaxWidth().background(P.ground)) {
             val c = contact
             if (c == null) {

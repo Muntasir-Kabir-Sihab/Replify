@@ -74,11 +74,11 @@ fun TodayScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
             IconButton(onClick = { nav.go(Screen.AddMessage(null)) }) {
                 Box(Modifier.size(34.dp).clip(CircleShape).background(P.blue), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Add, contentDescription = "Add message", tint = Color.White)
+                    Icon(Lu.add, contentDescription = "Add message", tint = Color.White)
                 }
             }
         }
@@ -99,16 +99,16 @@ fun TodayScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
                             (if (cap.pendingCount > 0) " · ${cap.pendingCount} waiting to send" else "")
                         else -> "Allow Replify to read WhatsApp, once"
                     },
-                    lead = { Tile(if (cap.lastCaptureAt > 0 && !cap.paused) Icons.Filled.Check else Icons.Filled.Warning,
+                    lead = { Tile(if (cap.lastCaptureAt > 0 && !cap.paused) Lu.check else Lu.warning,
                         if (cap.lastCaptureAt > 0 && !cap.paused) Color(0xFF34A853) else Color(0xFFE8890C)) },
                     onClick = { nav.root(Screen.Capture) },
                 )
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Quick("Add message", Icons.Filled.Add, Modifier.weight(1f)) { nav.go(Screen.AddMessage(null)) }
-                Quick("Paste from copy", Icons.Filled.Create, Modifier.weight(1f)) { nav.go(Screen.Paste(null, false)) }
-                Quick("Import chat", Icons.Filled.Share, Modifier.weight(1f)) { nav.go(Screen.Paste(null, true)) }
+                Quick("Add message", Lu.add, Modifier.weight(1f)) { nav.go(Screen.AddMessage(null)) }
+                Quick("Paste from copy", Lu.edit, Modifier.weight(1f)) { nav.go(Screen.Paste(null, false)) }
+                Quick("Import chat", Lu.share, Modifier.weight(1f)) { nav.go(Screen.Paste(null, true)) }
             }
             if (error != null) ErrorBox(error ?: "") { reload++ }
             val d = data
@@ -209,11 +209,11 @@ fun InboxScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
             IconButton(onClick = { nav.go(Screen.ContactEdit(null)) }) {
                 Box(Modifier.size(34.dp).clip(CircleShape).background(P.blue), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Add, contentDescription = "New client", tint = Color.White)
+                    Icon(Lu.add, contentDescription = "New client", tint = Color.White)
                 }
             }
         }
@@ -249,7 +249,7 @@ fun InboxScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
 @Composable
 fun SoonScreen(title: String, note: String, openMenu: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu)
+        TopBar(Lu.menu, "Open menu", openMenu)
         BigTitle(title)
         InfoBox(note)
     }

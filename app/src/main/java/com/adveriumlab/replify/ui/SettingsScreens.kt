@@ -76,23 +76,42 @@ fun SettingsScreen(api: Api, store: Store, nav: Nav, openMenu: () -> Unit, onSig
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu)
+        TopBar(Lu.menu, "Open menu", openMenu)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             BigTitle("Settings")
             UpdateBanner()
-            Group { RowItem(store.userName ?: "", store.userEmail, lead = { Avatar(store.userName ?: "?", 40) }) }
+            Group { RowItem(store.userName ?: "", (store.userEmail ?: "") + if (store.userRole == "admin") " · Admin" else " · Member", lead = { Avatar(store.userName ?: "?", 40) }) }
             if (error != null) ErrorBox(error ?: "")
+
+            // Light / dark: saved on the account, so the web app and Admin change too.
+            SectionTitle("Look")
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (k, label) ->
+                    Pill(label, Look.mode == k) {
+                        val before = Look.mode
+                        Look.mode = k
+                        scope.launch { try { api.saveTheme(k) } catch (e: Exception) { Look.mode = before; error = e.message } }
+                    }
+                }
+            }
+            Text("The web app and Admin use the same choice.", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), color = P.sub, fontSize = 13.sp)
+
+            SectionTitle("ClickUp")
+            Group {
+                RowItem("ClickUp Workspaces", "Connect, switch or remove ClickUp accounts", lead = { Tile(Lu.board, Color(0xFF7B68EE)) },
+                    onClick = { nav.root(Screen.ClickUp) })
+            }
 
             SectionTitle("Platforms")
             Group {
                 RowItem("Platforms", "WhatsApp, Email, ClickUp and the ones you add yourself",
-                    lead = { Tile(Icons.Filled.Add, Color(0xFF0B8457)) }, onClick = { nav.go(Screen.Platforms) })
+                    lead = { Tile(Lu.add, Color(0xFF0B8457)) }, onClick = { nav.go(Screen.Platforms) })
             }
 
             SectionTitle("AI")
             Group {
                 RowItem("AI providers & keys", "Paste any AI key: Claude, OpenAI, Gemini, Groq, DeepSeek and more",
-                    lead = { Tile(Icons.Filled.Lock, Color(0xFF6B3FB8)) }, onClick = { nav.root(Screen.AiKeys) })
+                    lead = { Tile(Lu.lock, Color(0xFF6B3FB8)) }, onClick = { nav.root(Screen.AiKeys) })
                 Line()
                 RowItem("Use admin's AI key", "Coming soon. For now, use your own API key.", titleColor = P.sub,
                     trail = { Switch(checked = false, onCheckedChange = null, enabled = false) })
@@ -132,6 +151,39 @@ fun SettingsScreen(api: Api, store: Store, nav: Nav, openMenu: () -> Unit, onSig
                 }
                 SectionTitle("My time zone")
                 Choices(TIME_ZONES, s.timezone) { save(JSONObject().put("timezone", it)) }
+            }
+
+            if (s != null) {
+                SectionTitle("About me (the AI writes as you)")
+                var about by remember(s.aboutMe) { mutableStateOf(s.aboutMe ?: "") }
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field(about, { about = it }, "About me", singleLine = false, minLines = 3,
+                        placeholder = "For example: I run Google Ads for local businesses in NZ and Australia.")
+                    if (about != (s.aboutMe ?: "")) SoftButton("Save", { save(JSONObject().put("about_me", about.trim().ifBlank { null } ?: JSONObject.NULL)) })
+                }
+            }
+
+            SectionTitle("Connections")
+            Group {
+                RowItem("API keys", "For Zapier, Make, n8n or your own scripts", lead = { Tile(Lu.key, Color(0xFF0B6BD3)) }, onClick = { nav.root(Screen.ApiKeys) })
+                Line()
+                RowItem("Webhooks", "Replify tells another app when something happens", lead = { Tile(Lu.link, Color(0xFF0B8457)) }, onClick = { nav.root(Screen.Webhooks) })
+            }
+
+            SectionTitle("Password")
+            var curPw by remember { mutableStateOf("") }
+            var newPw by remember { mutableStateOf("") }
+            var pwNote by remember { mutableStateOf<String?>(null) }
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(curPw, { curPw = it }, "Current password", password = true)
+                Field(newPw, { newPw = it }, "New password (12+ characters)", password = true)
+                pwNote?.let { Text(it, color = P.sub, fontSize = 13.5.sp) }
+                SoftButton("Change password", {
+                    scope.launch {
+                        try { api.changePassword(curPw, newPw); curPw = ""; newPw = ""; pwNote = "Password changed. Your other devices are signed out." }
+                        catch (e: Exception) { pwNote = e.message }
+                    }
+                }, enabled = curPw.isNotBlank() && newPw.length >= 12)
             }
 
             SectionTitle("Screen icon & capture")
@@ -180,7 +232,7 @@ fun AiKeysScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu)
+        TopBar(Lu.menu, "Open menu", openMenu)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             BigTitle("AI keys", "Paste a key and Replify finds the company and its models. Keys are stored encrypted.")
             message?.let { (ok, text) -> if (ok) InfoBox(text) else ErrorBox(text) }

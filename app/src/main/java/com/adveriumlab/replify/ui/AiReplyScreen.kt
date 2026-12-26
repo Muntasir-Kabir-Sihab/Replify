@@ -102,7 +102,7 @@ fun AiReplyScreen(api: Api, nav: Nav, contactId: String, messageId: String?, mes
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, "AI reply · ${contact?.name ?: ""}")
+        TopBar(Lu.back, "Back", { nav.back() }, "AI reply · ${contact?.name ?: ""}")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             val s = session
             if (s != null) {

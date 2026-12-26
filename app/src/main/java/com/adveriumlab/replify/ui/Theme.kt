@@ -7,6 +7,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -54,9 +57,15 @@ val LocalPalette = staticCompositionLocalOf { LightPalette }
 val P: Palette
     @Composable get() = LocalPalette.current
 
+/** The look chosen in Settings: "system" follows the phone, "light" or "dark" always. Shared with the web app. */
+object Look {
+    var mode by mutableStateOf("system")
+}
+
 @Composable
 fun ReplifyTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val system = isSystemInDarkTheme()
+    val dark = when (Look.mode) { "dark" -> true; "light" -> false; else -> system }
     val p = if (dark) DarkPalette else LightPalette
     val scheme = if (dark) {
         darkColorScheme(primary = p.blue, onPrimary = Color.Black, background = p.ground, surface = p.card,

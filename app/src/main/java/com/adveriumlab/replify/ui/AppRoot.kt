@@ -140,6 +140,8 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
         Replify.capture.refreshTracked(force = true)
         Replify.capture.refreshConfig(force = true)
         runCatching { api.platforms() }
+        // The look may have been changed on the web: use the account's choice.
+        runCatching { Look.mode = api.refreshMe() }
     }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -172,36 +174,36 @@ private fun MainShell(api: Api, store: Store, start: Screen?, onSignedOut: () ->
                     }
                     val cur = nav.stack.first()
                     DrawerGroup("Work")
-                    DrawerItem("Today", Icons.Filled.Home, cur == Screen.Today) { pick(Screen.Today) }
-                    DrawerItem("Inbox", Icons.Filled.Email, cur == Screen.Inbox) { pick(Screen.Inbox) }
-                    DrawerItem("Clients", Icons.Filled.Person, false) { pick(Screen.Inbox) }
-                    DrawerItem("Tasks", Icons.Filled.CheckCircle, cur == Screen.Tasks) { pick(Screen.Tasks) }
-                    DrawerItem("Search", Icons.Filled.Search, cur == Screen.Search) { pick(Screen.Search) }
-                    DrawerItem("ClickUp", Icons.Filled.CheckCircle, cur == Screen.ClickUp) { pick(Screen.ClickUp) }
-                    DrawerItem("Incomplete & pending", Icons.Filled.Warning, false) { soon("Incomplete & pending", "Cut-off messages are completed automatically when you open the chat. Open promises and requests are on the Tasks screen.") }
+                    DrawerItem("Today", Lu.home, cur == Screen.Today) { pick(Screen.Today) }
+                    DrawerItem("Inbox", Lu.mail, cur == Screen.Inbox) { pick(Screen.Inbox) }
+                    DrawerItem("Clients", Lu.users, false) { pick(Screen.Inbox) }
+                    DrawerItem("Tasks", Lu.tasks, cur == Screen.Tasks) { pick(Screen.Tasks) }
+                    DrawerItem("Search", Lu.search, cur == Screen.Search) { pick(Screen.Search) }
+                    DrawerItem("ClickUp", Lu.board, cur == Screen.ClickUp) { pick(Screen.ClickUp) }
+                    DrawerItem("Incomplete & pending", Lu.warning, false) { soon("Incomplete & pending", "Cut-off messages are completed automatically when you open the chat. Open promises and requests are on the Tasks screen.") }
                     DrawerGroup("AI")
-                    DrawerItem("Assistant", Icons.Filled.Star, cur == Screen.Assistant(null)) { pick(Screen.Assistant(null)) }
-                    DrawerItem("Knowledge", Icons.Filled.Info, false) { soon("Knowledge", "For now, add Knowledge in the Admin panel (Admin → Knowledge). An app screen comes later.") }
-                    DrawerItem("Insights & reports", Icons.Filled.DateRange, cur == Screen.Insights) { pick(Screen.Insights) }
-                    DrawerItem("Client analysis", Icons.Filled.Face, cur == Screen.AnalysisList) { pick(Screen.AnalysisList) }
-                    DrawerItem("Skills", Icons.Filled.Build, false) { soon("Skills", "For now, write Skills in the Admin panel (Admin → Skills).") }
-                    DrawerItem("Moods", Icons.Filled.Favorite, false) { soon("Moods", "For now, change Moods in the Admin panel (Admin → Moods). You can pick a mood on every reply.") }
+                    DrawerItem("Assistant", Lu.sparkles, cur == Screen.Assistant(null)) { pick(Screen.Assistant(null)) }
+                    DrawerItem("Knowledge", Lu.info, false) { soon("Knowledge", "For now, add Knowledge in the Admin panel (Admin → Knowledge). An app screen comes later.") }
+                    DrawerItem("Insights & reports", Lu.layers, cur == Screen.Insights) { pick(Screen.Insights) }
+                    DrawerItem("Client analysis", Lu.contact, cur == Screen.AnalysisList) { pick(Screen.AnalysisList) }
+                    DrawerItem("Skills", Lu.wrench, false) { soon("Skills", "For now, write Skills in the Admin panel (Admin → Skills).") }
+                    DrawerItem("Moods", Lu.smile, false) { soon("Moods", "For now, change Moods in the Admin panel (Admin → Moods). You can pick a mood on every reply.") }
                     DrawerGroup("Data")
-                    DrawerItem("Import & add", Icons.Filled.Add, (cur as? Screen.Paste) != null) { pick(Screen.Paste(null, false)) }
-                    DrawerItem("Files", Icons.AutoMirrored.Filled.List, cur == Screen.Files) { pick(Screen.Files) }
-                    DrawerItem("Database", Icons.Filled.Build, cur == Screen.Database) { pick(Screen.Database) }
-                    DrawerItem("Topics & categories", Icons.Filled.Create, false) { pick(Screen.AnalysisList) }
-                    DrawerItem("Platforms", Icons.Filled.Share, cur == Screen.Platforms) { pick(Screen.Platforms) }
-                    DrawerItem("Trash", Icons.Filled.Delete, false) { soon("Trash", "Deleted items stay 30 days. For now, restore them in the Admin panel (Admin → Trash).") }
+                    DrawerItem("Import & add", Lu.paste, (cur as? Screen.Paste) != null) { pick(Screen.Paste(null, false)) }
+                    DrawerItem("Files", Lu.files, cur == Screen.Files) { pick(Screen.Files) }
+                    DrawerItem("Database", Lu.database, cur == Screen.Database) { pick(Screen.Database) }
+                    DrawerItem("Topics & categories", Lu.tag, false) { pick(Screen.AnalysisList) }
+                    DrawerItem("Platforms", Lu.layers, cur == Screen.Platforms) { pick(Screen.Platforms) }
+                    DrawerItem("Trash", Lu.trash, false) { soon("Trash", "Deleted items stay 30 days. For now, restore them in the Admin panel (Admin → Trash).") }
                     DrawerGroup("System")
-                    DrawerItem("Settings", Icons.Filled.Settings, cur == Screen.Settings) { pick(Screen.Settings) }
-                    DrawerItem("Screen icon & capture", Icons.Filled.Notifications, cur == Screen.Capture) { pick(Screen.Capture) }
-                    DrawerItem("AI providers & keys", Icons.Filled.Lock, cur == Screen.AiKeys) { pick(Screen.AiKeys) }
-                    DrawerItem("API keys", Icons.Filled.AccountBox, cur == Screen.ApiKeys) { pick(Screen.ApiKeys) }
-                    DrawerItem("Webhooks", Icons.AutoMirrored.Filled.Send, cur == Screen.Webhooks) { pick(Screen.Webhooks) }
-                    DrawerItem("Status", Icons.Filled.ThumbUp, false) { pick(Screen.Capture) }
+                    DrawerItem("Settings", Lu.settings, cur == Screen.Settings) { pick(Screen.Settings) }
+                    DrawerItem("Screen icon & capture", Lu.bell, cur == Screen.Capture) { pick(Screen.Capture) }
+                    DrawerItem("AI providers & keys", Lu.key, cur == Screen.AiKeys) { pick(Screen.AiKeys) }
+                    DrawerItem("API keys", Lu.key, cur == Screen.ApiKeys) { pick(Screen.ApiKeys) }
+                    DrawerItem("Webhooks", Lu.link, cur == Screen.Webhooks) { pick(Screen.Webhooks) }
+                    DrawerItem("Status", Lu.checkCircle, false) { pick(Screen.Capture) }
                     if (store.userRole == "admin") {
-                        DrawerItem("Admin (web)", Icons.Filled.AccountCircle, false) {
+                        DrawerItem("Admin (web)", Lu.shield, false) {
                             scope.launch { drawer.close() }
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.server + "/admin")))
                         }

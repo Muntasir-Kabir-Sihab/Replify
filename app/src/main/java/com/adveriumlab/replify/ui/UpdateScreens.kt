@@ -111,7 +111,7 @@ private fun UpdateBannerFor(rel: Release) {
             .background(P.blueTint).clickable { showing = true }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Refresh, contentDescription = null, tint = P.blue)
+        Icon(Lu.refresh, contentDescription = null, tint = P.blue)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text("New version ${rel.version}", fontWeight = FontWeight.SemiBold, color = P.text)
             Text("Tap to update", color = P.sub, fontSize = 13.5.sp)

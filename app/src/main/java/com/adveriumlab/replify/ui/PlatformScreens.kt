@@ -42,7 +42,7 @@ fun PlatformsScreen(api: Api, nav: Nav) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, "Platforms")
+        TopBar(Lu.back, "Back", { nav.back() }, "Platforms")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             BigTitle("Platforms", "Each platform gets its own tab in a client's chat. The AI still reads all of them together.")
             error?.let { ErrorBox(it) }

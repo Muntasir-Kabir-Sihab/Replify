@@ -131,9 +131,9 @@ fun TasksScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
-            IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, contentDescription = "Add task", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
+            IconButton(onClick = { adding = true }) { Icon(Lu.add, contentDescription = "Add task", tint = P.blue) }
         }
         BigTitle("Tasks", "Promises you made, requests from clients, and your to-dos")
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,7 +270,7 @@ fun ClientAnalysisListScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
         try { list = api.contacts() } catch (e: Exception) { error = e.message }
     }
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu)
+        TopBar(Lu.menu, "Open menu", openMenu)
         BigTitle("Client analysis", "Pick a client. The AI reads the chat and finds topics, promises and requests.")
         if (error != null) ErrorBox(error ?: "") { reload++ }
         val l = list
@@ -331,7 +331,7 @@ fun ClientAnalysisScreen(api: Api, nav: Nav, contactId: String) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, contact?.name ?: "") {
+        TopBar(Lu.back, "Back", { nav.back() }, contact?.name ?: "") {
             IconButton(onClick = { nav.go(Screen.Client(contactId)) }) { Text("Chat", color = P.blue, fontWeight = FontWeight.SemiBold) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -436,8 +436,8 @@ fun InsightsScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu) {
-            IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = P.blue) }
+        TopBar(Lu.menu, "Open menu", openMenu) {
+            IconButton(onClick = { reload++ }) { Icon(Lu.refresh, contentDescription = "Refresh", tint = P.blue) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             BigTitle("Insights & reports", "A short report on all your clients, written by the AI")
@@ -567,11 +567,11 @@ fun AssistantScreen(api: Api, nav: Nav, contactId: String?, openMenu: () -> Unit
 
     Column(Modifier.fillMaxSize()) {
         if (contactId == null) {
-            TopBar(Icons.Filled.Menu, "Open menu", openMenu, "Assistant") {
-                if (chat != null) IconButton(onClick = { chat = null }) { Icon(Icons.Filled.Add, contentDescription = "New chat", tint = P.blue) }
+            TopBar(Lu.menu, "Open menu", openMenu, "Assistant") {
+                if (chat != null) IconButton(onClick = { chat = null }) { Icon(Lu.add, contentDescription = "New chat", tint = P.blue) }
             }
         } else {
-            TopBar(Icons.AutoMirrored.Filled.ArrowBack, "Back", { nav.back() }, "Assistant · ${contact?.name ?: ""}")
+            TopBar(Lu.back, "Back", { nav.back() }, "Assistant · ${contact?.name ?: ""}")
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (turns.isEmpty()) {
@@ -639,7 +639,7 @@ fun SearchScreen(api: Api, nav: Nav, openMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(Icons.Filled.Menu, "Open menu", openMenu)
+        TopBar(Lu.menu, "Open menu", openMenu)
         BigTitle("Search", "Find any word in every client's messages")
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Field(q, { q = it }, "Word or name", Modifier.weight(1f))
